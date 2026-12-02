@@ -81,7 +81,7 @@ button.secondary,.filebtn.secondary{background:#e8eee8;color:var(--g)}button.dan
 footer{text-align:center;padding:8px 15px 20px;color:var(--muted);font-size:12px}
 @media(min-width:700px){main{padding:18px}.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-/* Versão 11: mapa como tela inicial e menu lateral recolhido. */
+/* Versão 13: mapa inicial; ferramentas recolhidas até abrir o menu. */
 #appHeader{display:flex;align-items:center;gap:12px;min-height:64px;padding:9px 13px;z-index:1100}
 #appHeader .brand{min-width:0}#appHeader h1{font-size:20px;line-height:1.15}#appHeader p{font-size:11px;line-height:1.25}
 .menu-toggle{flex:0 0 42px;width:42px;min-height:42px;padding:0;border:1px solid #ffffff55;background:#24583d;color:#fff;font-size:22px;border-radius:10px}
@@ -95,6 +95,8 @@ footer{text-align:center;padding:8px 15px 20px;color:var(--muted);font-size:12px
 .menu-links a:active,.menu-links a:focus{background:#e8f0e8;outline:2px solid #a9c7ae}
 .menu-links a span{width:25px;text-align:center;font-size:18px}
 .menu-note{margin:5px 16px 15px;padding:10px;background:#eef6ee;border-radius:9px;color:#52665a;font-size:12px;line-height:1.4}
+#toolsPanel{display:none}
+#toolsPanel.open{display:contents}
 main{padding:8px;gap:9px}
 #mapSection{order:-1;padding:10px}
 #mapSection h2{margin-bottom:7px}
@@ -130,6 +132,7 @@ main{padding:8px;gap:9px}
 </aside>
 <main>
 <section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div><div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
+<div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
 <section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p></section>
 
@@ -139,7 +142,8 @@ main{padding:8px;gap:9px}
 <section class="card" id="pointsSection"><h2>Registrar ponto de campo</h2><label>Nome do ponto<input id="pointName" placeholder="Ex.: entrada do talhão"></label><label>Tipo<select id="pointType"><option>Talhão</option><option>Estrada</option><option>Acesso</option><option>Obstáculo</option><option>Máquina</option><option>Ocorrência</option><option>Outro</option></select></label><label>Observações<textarea id="pointNotes" rows="2"></textarea></label><button id="savePoint">Salvar ponto com GPS</button><h3>Pontos salvos <span id="pointCount" class="small">(0)</span></h3><div id="pointsList"><p class="muted">Nenhum ponto registrado.</p></div></section>
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
-</main><footer>GPS Florestal • versão 12 • menu principal</footer>
+</div>
+</main><footer>GPS Florestal • versão 13 • seções recolhíveis</footer>
 
 <script>
 'use strict';
@@ -390,10 +394,15 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addE
   const menu=document.getElementById('appMenu'),shade=document.getElementById('menuShade');
   const openBtn=document.getElementById('menuOpen'),closeBtn=document.getElementById('menuClose');
   if(!menu||!shade||!openBtn||!closeBtn)return;
+  const tools=document.getElementById('toolsPanel');
   function openMenu(){menu.classList.add('open');menu.setAttribute('aria-hidden','false');openBtn.setAttribute('aria-expanded','true');shade.hidden=false;document.body.style.overflow='hidden';}
-  function closeMenu(){menu.classList.remove('open');menu.setAttribute('aria-hidden','true');openBtn.setAttribute('aria-expanded','false');shade.hidden=true;document.body.style.overflow='';}
-  openBtn.addEventListener('click',openMenu);closeBtn.addEventListener('click',closeMenu);shade.addEventListener('click',closeMenu);
-  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{const target=document.querySelector(a.getAttribute('href'));if(target){e.preventDefault();closeMenu();target.scrollIntoView({behavior:'smooth',block:'start'});if(target.id==='mapSection'&&typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),250);}}));
+  function closeMenu(){menu.classList.remove('open');menu.setAttribute('aria-hidden','true');openBtn.setAttribute('aria-expanded',tools.classList.contains('open')?'true':'false');shade.hidden=true;document.body.style.overflow='';}
+  openBtn.addEventListener('click',()=>{
+    if(tools.classList.contains('open')){tools.classList.remove('open');closeMenu();openBtn.setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});}
+    else{tools.classList.add('open');openMenu();}
+  });
+  closeBtn.addEventListener('click',closeMenu);shade.addEventListener('click',closeMenu);
+  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{const target=document.querySelector(a.getAttribute('href'));if(target){e.preventDefault();if(target.id!=='mapSection')tools.classList.add('open');closeMenu();target.scrollIntoView({behavior:'smooth',block:'start'});if(target.id==='mapSection'&&typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),250);}}));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
   window.addEventListener('load',()=>{if(typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),350);},{once:true});
 })();
