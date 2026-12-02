@@ -70,6 +70,10 @@ button.secondary,.filebtn.secondary{background:#e8eee8;color:var(--g)}button.dan
 .metric,.result{background:#f5f8f4;border-radius:9px;padding:9px}.metric span,.result span{display:block;color:var(--muted);font-size:12px}.metric strong,.result strong{font-size:15px;overflow-wrap:anywhere}
 .status{font-weight:650}#map{height:58vh;min-height:360px;border:1px solid var(--line);border-radius:9px;z-index:1;position:relative}
 .layerbar{display:flex;gap:7px;margin:8px 0}.layerbar button{flex:1}#fullscreenBtn{background:#173d2b!important;color:#fff!important;border:2px solid #173d2b!important;min-height:48px!important}
+
+.map-exit-fullscreen{position:absolute;top:10px;right:10px;z-index:10000;background:#173d2b;color:#fff;border:2px solid #fff;box-shadow:0 2px 8px #0004;padding:9px 12px;min-height:42px;border-radius:10px}
+#map.map-fullscreen .map-exit-fullscreen{display:inline-flex!important}
+
 #map.map-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;z-index:3000!important;border:0!important;border-radius:0!important;background:#f2f5f1}
 .leaflet-control-fullscreen a{width:auto!important;min-width:42px;padding:0 10px!important;font-size:13px!important;font-weight:700!important;color:#173d2b!important;background:#fff!important}
 .layerbar .active{outline:3px solid #a9c7ae}.item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0}
@@ -125,7 +129,7 @@ main{padding:8px;gap:9px}
   <p class="menu-note">O mapa continua sendo a tela principal. Escolha uma ferramenta para ir diretamente à seção.</p>
 </aside>
 <main>
-<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div><div id="map"></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
+<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div><div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
 <section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p></section>
 
@@ -135,7 +139,7 @@ main{padding:8px;gap:9px}
 <section class="card" id="pointsSection"><h2>Registrar ponto de campo</h2><label>Nome do ponto<input id="pointName" placeholder="Ex.: entrada do talhão"></label><label>Tipo<select id="pointType"><option>Talhão</option><option>Estrada</option><option>Acesso</option><option>Obstáculo</option><option>Máquina</option><option>Ocorrência</option><option>Outro</option></select></label><label>Observações<textarea id="pointNotes" rows="2"></textarea></label><button id="savePoint">Salvar ponto com GPS</button><h3>Pontos salvos <span id="pointCount" class="small">(0)</span></h3><div id="pointsList"><p class="muted">Nenhum ponto registrado.</p></div></section>
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
-</main><footer>GPS Florestal • versão 11 • menu principal</footer>
+</main><footer>GPS Florestal • versão 12 • menu principal</footer>
 
 <script>
 'use strict';
@@ -281,14 +285,28 @@ function initMap(){
   satLayer.on('tileerror',()=>$('mapStatus').textContent='Falha ao carregar satélite. Tente Ruas / estradas.');
   streetPrimary.addTo(map);pointLayer=L.layerGroup().addTo(map);
   const mapEl=map.getContainer();
+  function setFullscreenUI(active){
+   mapEl.classList.toggle('map-fullscreen',active);
+   $('mapExitFullscreen').classList.toggle('hidden',!active);
+   $('fullscreenBtn').textContent=active?'✕ Sair da tela inteira':'⛶ Tela inteira';
+   setTimeout(()=>map.invalidateSize(true),220);
+  }
   async function toggleFullscreen(){
    const active=mapEl.classList.contains('map-fullscreen');
-   if(!active){mapEl.classList.add('map-fullscreen');try{if(mapEl.requestFullscreen)await mapEl.requestFullscreen();}catch(e){}$('fullscreenBtn').textContent='✕ Sair da tela inteira';}
-   else{mapEl.classList.remove('map-fullscreen');try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();}catch(e){}$('fullscreenBtn').textContent='⛶ Tela inteira';}
-   setTimeout(()=>map.invalidateSize(true),250);
+   if(!active){
+    setFullscreenUI(true);
+    try{if(mapEl.requestFullscreen)await mapEl.requestFullscreen();}catch(e){}
+   }else{
+    setFullscreenUI(false);
+    try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();}catch(e){}
+   }
   }
   $('fullscreenBtn').onclick=toggleFullscreen;
-  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&mapEl.classList.contains('map-fullscreen')){mapEl.classList.remove('map-fullscreen');$('fullscreenBtn').textContent='⛶ Tela inteira';}setTimeout(()=>map.invalidateSize(true),150);});
+  $('mapExitFullscreen').onclick=toggleFullscreen;
+  document.addEventListener('fullscreenchange',()=>{
+   if(!document.fullscreenElement&&mapEl.classList.contains('map-fullscreen'))setFullscreenUI(false);
+   setTimeout(()=>map.invalidateSize(true),150);
+  });
   $('streetBtn').onclick=()=>{if(map.hasLayer(satLayer))map.removeLayer(satLayer);if(!map.hasLayer(streetLayer))streetLayer.addTo(map);$('streetBtn').classList.add('active');$('satBtn').classList.remove('active');$('mapStatus').textContent='Carregando mapa de ruas…';setTimeout(()=>map.invalidateSize(),100);};
   $('satBtn').onclick=()=>{if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);$('satBtn').classList.add('active');$('streetBtn').classList.remove('active');$('mapStatus').textContent='Carregando imagens de satélite…';setTimeout(()=>map.invalidateSize(),100);};
   map.on('click',e=>{if(measureMode)addVertex(e.latlng.lat,e.latlng.lng);});
