@@ -101,6 +101,7 @@ footer{text-align:center;padding:8px 15px 20px;color:var(--muted);font-size:12px
 .menu-links a:active,.menu-links a:focus{background:#e8f0e8;outline:2px solid #a9c7ae}
 .menu-links a span{width:25px;text-align:center;font-size:18px}
 .menu-note{margin:5px 16px 15px;padding:10px;background:#eef6ee;border-radius:9px;color:#52665a;font-size:12px;line-height:1.4}
+.module-box{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.module-box h3{margin:0 0 6px}.module-box .actions{margin-top:8px}
 #toolsPanel{display:none}
 #toolsPanel.open{display:contents}
 main{padding:8px;gap:9px}
@@ -140,7 +141,11 @@ main{padding:8px;gap:9px}
 <section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div><div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
 <div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
-<section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p></section>
+<section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p>
+<div class="module-box"><h3>🛟 Módulo de sobrevivência</h3>
+<p class="small">Salve onde o módulo ficou estacionado e trace o caminho a partir da sua posição atual.</p>
+<div class="actions"><button id="saveModuleLocation">Salvar localização atual do módulo</button><button id="pickModuleOnMap" class="secondary">Marcar módulo no mapa</button><button id="routeToModule" class="secondary">Traçar rota até o módulo</button><button id="clearModuleRoute" class="secondary">Limpar rota</button></div>
+<p id="moduleStatus" class="small">Nenhuma localização do módulo salva nesta fazenda.</p><p id="routeStatus" class="small"></p></div></section>
 
 <section class="card" id="pdfSection"><h2>Sobrepor mapa PDF / GeoPDF</h2><label>Selecionar PDF<input id="mapFile" type="file" accept=".pdf,application/pdf"></label><p id="pdfName" class="small">Nenhum PDF selecionado.</p><details id="manualLimits"><summary>Configuração manual de coordenadas (se necessário)</summary><div class="grid4"><label>Latitude sul<input id="south" type="number" step="any"></label><label>Longitude oeste<input id="west" type="number" step="any"></label><label>Latitude norte<input id="north" type="number" step="any"></label><label>Longitude leste<input id="east" type="number" step="any"></label></div></details><div class="actions"><button id="overlayPdf">Aplicar / enquadrar PDF</button><button id="removePdf" class="secondary">Remover PDF</button></div><p id="overlayStatus" class="small">O PDF é processado no aparelho. O mapa salvo só é removido quando você solicitar. Para abrir um PDF novo sem internet, a biblioteca precisa ter sido carregada anteriormente.</p></section>
 <section class="card" id="inventorySection"><h2>Inventário da fazenda ativa</h2><p class="hint">Cálculo-base: VMI × fustes/ha = m³/ha. Volume estimado = área × m³/ha. A altura média fica registrada no inventário e na medição.</p><label>Talhão<select id="inventorySelect"><option value="">Selecione um talhão</option></select></label><div class="grid2"><label>Número do talhão<input id="invName" placeholder="Ex.: 001-01"></label><label>Área do inventário (ha)<input id="invArea" type="number" min="0" step="any"></label><label>VMI (m³/árvore)<input id="invVmi" type="number" min="0" step="any"></label><label>Fustes por hectare<input id="invStems" type="number" min="0" step="any"></label><label>Altura média (m)<input id="invHeight" type="number" min="0" step="any"></label><label>Volume total do inventário (m³)<input id="invVolume" type="number" min="0" step="any"></label></div><div class="grid2"><div class="result"><span>Rendimento calculado</span><strong id="invYield">— m³/ha</strong></div><div class="result"><span>Volume calculado</span><strong id="invCalcVolume">— m³</strong></div></div><div class="actions"><button id="saveInventory">Salvar / atualizar talhão</button><button id="clearInventory" class="secondary">Limpar campos</button></div><h3>Talhões cadastrados <span id="invCount" class="small">(0)</span></h3><div id="inventoryList"><p class="muted">Nenhum talhão cadastrado.</p></div></section>
@@ -149,13 +154,13 @@ main{padding:8px;gap:9px}
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
 </div>
-</main><footer>GPS Florestal • versão 14 • rotação do mapa</footer>
+</main><footer>GPS Florestal • versão 15 • módulo e coordenadas</footer>
 
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const KEYS={farms:'gpsf-farms-v2',active:'gpsf-active-v2',points:'gps-florestal-points-v1',areas:'gps-florestal-areas-v1'};
-let farms=[],activeId='',watchId=null,currentPosition=null,map=null,streetLayer=null,satLayer=null,pointLayer=null,gpsMarker=null,accuracyCircle=null,measureMode=false,vertices=[],measureLine=null,measurePolygon=null,vertexMarkers=[],pdfCanvas=null,pdfOverlay=null,pdfObjectUrl=null;
+let farms=[],activeId='',watchId=null,currentPosition=null,map=null,streetLayer=null,satLayer=null,pointLayer=null,gpsMarker=null,accuracyCircle=null,moduleMarker=null,routeLayer=null,routeRequestId=0,pendingModulePick=false,measureMode=false,vertices=[],measureLine=null,measurePolygon=null,vertexMarkers=[],pdfCanvas=null,pdfOverlay=null,pdfObjectUrl=null;
 const seedInventory=[{name:'001-01',area:17.04,vmi:.063,stems:938,height:14.6,volume:1001.61},{name:'003-01',area:18.79,vmi:.074,stems:1138,height:17.0,volume:1590.57}];
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function read(k,def){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(def))}catch(e){return def}}
@@ -180,7 +185,7 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function refreshFarmUI(){
  const s=$('farmSelect');s.innerHTML='';
  farms.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.name;s.appendChild(o)});
- s.value=activeId;renderInventory();renderAreas();renderPoints();restoreFarmPdf();
+ s.value=activeId;renderInventory();renderAreas();renderPoints();renderModuleDestination();restoreFarmPdf();
 }
 $('farmSelect').onchange=()=>{activeId=$('farmSelect').value;saveFarms();vertices=[];measureMode=false;$('startMeasure').textContent='Começar a marcar no mapa';drawMeasure();refreshFarmUI();$('mapStatus').textContent='Fazenda ativa: '+activeFarm().name};
 $('newFarm').onclick=()=>{const name=prompt('Nome da nova fazenda / mapa:');if(!name||!name.trim())return;const f={id:uid(),name:name.trim(),inventory:[],areas:[],pdf:null,createdAt:new Date().toISOString()};farms.push(f);activeId=f.id;saveFarms();refreshFarmUI()};
@@ -204,6 +209,78 @@ async function restoreFarmPdf(){
   map.fitBounds(p.bounds,{padding:[8,8]});$('pdfName').textContent=p.name||'PDF salvo para esta fazenda';$('overlayStatus').textContent='PDF desta fazenda restaurado.';
  }catch(e){$('overlayStatus').textContent='Não foi possível restaurar o PDF: '+e.message;}
 }
+
+async function copyCoordinates(lat,lon){
+ const text=`${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);
+  else{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+  alert('Coordenadas copiadas: '+text);
+ }catch(e){prompt('Copie as coordenadas:',text);}
+}
+async function shareCoordinates(name,lat,lon){
+ const coords=`${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
+ const url=`https://www.google.com/maps?q=${encodeURIComponent(lat+','+lon)}`;
+ try{
+  if(navigator.share)await navigator.share({title:'Localização — '+name,text:`${name}\nCoordenadas: ${coords}`,url});
+  else{await copyCoordinates(lat,lon);alert('Coordenadas copiadas para compartilhar.');}
+ }catch(e){if(e.name!=='AbortError')alert('Não foi possível abrir o compartilhamento.');}
+}
+function moduleDestination(){return activeFarm()?.survivalModule||null}
+function renderModuleDestination(){
+ const m=moduleDestination();
+ $('moduleStatus').textContent=m?`Módulo salvo • ${fmt(m.lat,6)}, ${fmt(m.lon,6)} • precisão: ${Math.round(m.accuracy||0)} m`:'Nenhuma localização do módulo salva nesta fazenda.';
+ if(moduleMarker&&map){map.removeLayer(moduleMarker);moduleMarker=null;}
+ if(m&&map)moduleMarker=L.marker([m.lat,m.lon]).addTo(map).bindPopup('Módulo de sobrevivência');
+}
+function clearRoute(){if(routeLayer&&map){map.removeLayer(routeLayer);routeLayer=null;}$('routeStatus').textContent='';}
+function distanceBearing(a,b){
+ const r=x=>x*Math.PI/180,R=6371000,p1=r(a.lat),p2=r(b.lat),dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);
+ const q=Math.sin(dl/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dn/2)**2;
+ const distance=2*R*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
+ const y=Math.sin(dn)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dn);
+ return {distance,bearing:(Math.atan2(y,x)*180/Math.PI+360)%360};
+}
+function bearingText(d){return ['N','NE','L','SE','S','SO','O','NO'][Math.round(d/45)%8];}
+async function routeToSurvivalModule(){
+ const dest=moduleDestination();
+ if(!dest)return alert('Salve primeiro a localização do módulo de sobrevivência.');
+ if(!currentPosition)return alert('Aguardando posição GPS atual. Ative o GPS e tente novamente.');
+ if(!map)return alert('O mapa ainda não está pronto.');
+ const start={lat:currentPosition.lat,lon:currentPosition.lon},end={lat:dest.lat,lon:dest.lon},info=distanceBearing(start,end),request=++routeRequestId;
+ clearRoute();$('routeStatus').textContent=`Calculando caminho… Distância em linha reta: ${(info.distance/1000).toFixed(2)} km • direção ${bearingText(info.bearing)}.`;
+ try{
+  if(!navigator.onLine)throw new Error('Sem conexão');
+  const url=`https://router.project-osrm.org/route/v1/driving/${start.lon},${start.lat};${end.lon},${end.lat}?overview=full&geometries=geojson&steps=false`;
+  const response=await fetch(url);if(!response.ok)throw new Error('Serviço de rota indisponível');
+  const data=await response.json();if(request!==routeRequestId)return;
+  if(data.code!=='Ok'||!data.routes?.length)throw new Error('Rota não encontrada');
+  const route=data.routes[0],coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
+  routeLayer=L.polyline(coords,{color:'#1677e8',weight:6,opacity:.9}).addTo(map);
+  $('routeStatus').textContent=`Rota por estradas: ${(route.distance/1000).toFixed(2)} km • estimativa: ${Math.round(route.duration/60)} min. Confirme as condições reais das estradas florestais.`;
+  map.fitBounds(routeLayer.getBounds(),{padding:[35,35]});
+ }catch(e){
+  if(request!==routeRequestId)return;
+  routeLayer=L.polyline([[start.lat,start.lon],[end.lat,end.lon]],{color:'#e08a16',weight:5,dashArray:'8 9'}).addTo(map);
+  $('routeStatus').textContent=`Sem rota por estradas. Distância em linha reta: ${(info.distance/1000).toFixed(2)} km • direção ${bearingText(info.bearing)}. A linha NÃO representa estrada nem caminho transitável.`;
+  map.fitBounds(routeLayer.getBounds(),{padding:[35,35]});
+ }
+}
+$('saveModuleLocation').onclick=()=>{
+ if(!currentPosition)return alert('Ative o GPS e aguarde uma posição.');
+ if(!confirm('Salvar a posição GPS atual como localização do módulo de sobrevivência desta fazenda?'))return;
+ activeFarm().survivalModule={lat:currentPosition.lat,lon:currentPosition.lon,accuracy:currentPosition.accuracy,savedAt:new Date().toISOString(),source:'gps'};
+ saveFarms();renderModuleDestination();clearRoute();
+};
+$('pickModuleOnMap').onclick=()=>{
+ if(!map)return alert('O mapa ainda não está pronto.');
+ pendingModulePick=true;$('moduleStatus').textContent='Toque no mapa exatamente onde o módulo está estacionado.';
+ $('mapStatus').textContent='Marcação do módulo ativa: toque no local desejado no mapa.';
+ $('mapSection').scrollIntoView({behavior:'smooth',block:'start'});
+};
+$('routeToModule').onclick=routeToSurvivalModule;
+$('clearModuleRoute').onclick=clearRoute;
+
 function renderPoints(){
  const ps=farmPoints();$('pointCount').textContent='('+ps.length+')';const root=$('pointsList');root.innerHTML='';
  if(pointLayer)pointLayer.clearLayers();
@@ -212,6 +289,8 @@ function renderPoints(){
   const d=document.createElement('div');d.className='item';d.innerHTML='<b></b><div class="small"></div><div class="actions"></div>';
   d.querySelector('b').textContent=p.name+' • '+p.type;d.querySelector('.small').textContent=new Date(p.createdAt).toLocaleString('pt-BR')+' • '+fmt(p.lat,6)+', '+fmt(p.lon,6);
   const a=d.querySelector('.actions'),go=document.createElement('button');go.className='secondary';go.textContent='Ver no mapa';go.onclick=()=>map&&map.setView([p.lat,p.lon],17);a.append(go);
+  const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copiar coordenadas';copy.onclick=()=>copyCoordinates(p.lat,p.lon);a.append(copy);
+  const share=document.createElement('button');share.className='secondary';share.textContent='Compartilhar';share.onclick=()=>shareCoordinates(p.name,p.lat,p.lon);a.append(share);
   const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.onclick=()=>{if(confirm('Excluir este ponto?'))setPoints(getPoints().filter(x=>x.id!==p.id));};a.append(del);root.append(d);
   if(pointLayer)L.marker([p.lat,p.lon]).addTo(pointLayer).bindPopup(esc(p.name));
  });
@@ -325,10 +404,13 @@ function initMap(){
   });
   $('streetBtn').onclick=()=>{if(map.hasLayer(satLayer))map.removeLayer(satLayer);if(!map.hasLayer(streetLayer))streetLayer.addTo(map);$('streetBtn').classList.add('active');$('satBtn').classList.remove('active');$('mapStatus').textContent='Carregando mapa de ruas…';setTimeout(()=>map.invalidateSize(),100);};
   $('satBtn').onclick=()=>{if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);$('satBtn').classList.add('active');$('streetBtn').classList.remove('active');$('mapStatus').textContent='Carregando imagens de satélite…';setTimeout(()=>map.invalidateSize(),100);};
-  map.on('click',e=>{if(measureMode)addVertex(e.latlng.lat,e.latlng.lng);});
+  map.on('click',e=>{
+    if(pendingModulePick){pendingModulePick=false;activeFarm().survivalModule={lat:e.latlng.lat,lon:e.latlng.lng,accuracy:0,savedAt:new Date().toISOString(),source:'map'};saveFarms();renderModuleDestination();clearRoute();$('moduleStatus').textContent=`Módulo marcado no mapa • ${fmt(e.latlng.lat,6)}, ${fmt(e.latlng.lng,6)}.`;return;}
+    if(measureMode)addVertex(e.latlng.lat,e.latlng.lng);
+   });
   map.whenReady(()=>setTimeout(()=>{map.invalidateSize(true);$('mapStatus').textContent='Mapa iniciado. Aguardando imagens cartográficas…';},250));
   window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(true),150));
-  renderPoints();drawMeasure();restoreFarmPdf();
+  renderPoints();drawMeasure();renderModuleDestination();restoreFarmPdf();
  }catch(err){$('mapStatus').textContent='Erro ao iniciar o mapa: '+err.message;}
 }
 function updatePosition(pos){
