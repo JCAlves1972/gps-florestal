@@ -101,6 +101,12 @@ footer{text-align:center;padding:8px 15px 20px;color:var(--muted);font-size:12px
 .menu-links a:active,.menu-links a:focus{background:#e8f0e8;outline:2px solid #a9c7ae}
 .menu-links a span{width:25px;text-align:center;font-size:18px}
 .menu-note{margin:5px 16px 15px;padding:10px;background:#eef6ee;border-radius:9px;color:#52665a;font-size:12px;line-height:1.4}
+.module-quickbar{margin:7px 0 9px;padding:9px 10px;border:1px solid #b9d5c2;border-radius:12px;background:#edf6ef}
+.module-quick-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:#174b32;font-weight:750}
+.module-quick-title small{font-size:11px;font-weight:500;color:#52665a;text-align:right}
+.module-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.module-quick-actions button{min-height:43px;padding:8px 7px;font-size:13px}
+@media(max-width:420px){.module-quick-title{align-items:flex-start;flex-direction:column;gap:2px}.module-quick-title small{text-align:left}}
 .module-box{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.module-box h3{margin:0 0 6px}.module-box .actions{margin-top:8px}
 #toolsPanel{display:none}
 #toolsPanel.open{display:contents}
@@ -138,7 +144,15 @@ main{padding:8px;gap:9px}
   <p class="menu-note">O mapa continua sendo a tela principal. Use dois dedos para girar o mapa; o controle de bússola retorna ao norte. Escolha uma ferramenta pelo menu.</p>
 </aside>
 <main>
-<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div><div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
+<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
+<div class="module-quickbar" aria-label="Acesso rápido ao módulo de sobrevivência">
+ <div class="module-quick-title"><span>🛟 Módulo de sobrevivência</span><small id="quickModuleStatus">Localização ainda não conferida</small></div>
+ <div class="module-quick-actions">
+  <button id="quickSaveModule" type="button">📍 Salvar posição do módulo</button>
+  <button id="quickRouteModule" type="button" class="secondary">🧭 Ir até o módulo</button>
+ </div>
+</div>
+<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
 <div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
 <section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p>
@@ -154,7 +168,7 @@ main{padding:8px;gap:9px}
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
 </div>
-</main><footer>GPS Florestal • versão 15 • módulo e coordenadas</footer>
+</main><footer>GPS Florestal • versão 16 • acesso rápido ao módulo</footer>
 
 <script>
 'use strict';
@@ -230,6 +244,7 @@ function moduleDestination(){return activeFarm()?.survivalModule||null}
 function renderModuleDestination(){
  const m=moduleDestination();
  $('moduleStatus').textContent=m?`Módulo salvo • ${fmt(m.lat,6)}, ${fmt(m.lon,6)} • precisão: ${Math.round(m.accuracy||0)} m`:'Nenhuma localização do módulo salva nesta fazenda.';
+ $('quickModuleStatus').textContent=m?`Salvo • ${fmt(m.lat,5)}, ${fmt(m.lon,5)}`:'Nenhuma posição salva';
  if(moduleMarker&&map){map.removeLayer(moduleMarker);moduleMarker=null;}
  if(m&&map)moduleMarker=L.marker([m.lat,m.lon]).addTo(map).bindPopup('Módulo de sobrevivência');
 }
@@ -279,6 +294,8 @@ $('pickModuleOnMap').onclick=()=>{
  $('mapSection').scrollIntoView({behavior:'smooth',block:'start'});
 };
 $('routeToModule').onclick=routeToSurvivalModule;
+$('quickSaveModule').onclick=()=>$('saveModuleLocation').click();
+$('quickRouteModule').onclick=()=>$('routeToModule').click();
 $('clearModuleRoute').onclick=clearRoute;
 
 function renderPoints(){
