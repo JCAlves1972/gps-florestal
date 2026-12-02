@@ -10,7 +10,7 @@
 <script>
 /* Carregamento resiliente das bibliotecas cartográficas, com fontes alternativas. */
 window.__GPSF_PDF_WORKER_SRC = '';
-window.__gpsfLibsReady = (async function(){
+window.__GPSF_LIBS_READY = (async function(){
   const cssSources = [
     'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
     'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',
@@ -20,6 +20,10 @@ window.__gpsfLibsReady = (async function(){
     'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
     'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
     'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  ];
+  const rotateSources = [
+    'https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js',
+    'https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js'
   ];
   const pdfSources = [
     {src:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',worker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'},
@@ -53,8 +57,10 @@ window.__gpsfLibsReady = (async function(){
   const leafletPromise=loadScript(leafletSources);
   const pdfPromise=loadScript(pdfSources,item=>item.src);
   const [,leafletLoaded,pdfLoaded]=await Promise.all([cssPromise,leafletPromise,pdfPromise]);
+  let rotateLoaded='';
+  if(leafletLoaded) rotateLoaded=await loadScript(rotateSources);
   if(pdfLoaded) window.__GPSF_PDF_WORKER_SRC=pdfLoaded.worker;
-  return {leaflet:!!leafletLoaded,pdf:!!pdfLoaded,css:await cssPromise};
+  return {leaflet:!!leafletLoaded,pdf:!!pdfLoaded,rotate:!!rotateLoaded,css:await cssPromise};
 })();
 </script>
 <style>
@@ -128,7 +134,7 @@ main{padding:8px;gap:9px}
     <a href="#backupSection"><span>💾</span> Backup e restauração</a>
     <a href="#offlineSection"><span>📶</span> Uso offline</a>
   </nav>
-  <p class="menu-note">O mapa continua sendo a tela principal. Escolha uma ferramenta para ir diretamente à seção.</p>
+  <p class="menu-note">O mapa continua sendo a tela principal. Use dois dedos para girar o mapa; o controle de bússola retorna ao norte. Escolha uma ferramenta pelo menu.</p>
 </aside>
 <main>
 <section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div><div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
@@ -143,7 +149,7 @@ main{padding:8px;gap:9px}
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
 </div>
-</main><footer>GPS Florestal • versão 13 • seções recolhíveis</footer>
+</main><footer>GPS Florestal • versão 14 • rotação do mapa</footer>
 
 <script>
 'use strict';
@@ -276,7 +282,13 @@ $('importData').onchange=async e=>{
 function initMap(){
  if(!window.L){$('mapStatus').textContent='Não foi possível carregar a biblioteca do mapa por nenhuma das fontes disponíveis. Verifique a conexão e tente novamente.';return;}
  try{
-  map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([-22.3,-49],10);
+  map=L.map('map',{
+    zoomControl:true,
+    preferCanvas:true,
+    rotate:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate),
+    touchRotate:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate),
+    rotateControl:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate)
+   }).setView([-22.3,-49],10);
   const streetPrimary=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap',crossOrigin:true});
   const streetBackup=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:20,attribution:'© OpenStreetMap © CARTO',crossOrigin:true});
   satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri',crossOrigin:true});
@@ -381,7 +393,7 @@ $('removePdf').onclick=async()=>{
  try{await dbDelete('farm-'+activeId);}catch(e){}
  $('pdfName').textContent='Nenhum PDF selecionado.';$('overlayStatus').textContent='Sobreposição removida desta fazenda por sua solicitação.';
 };
-initFarms();refreshFarmUI();window.__gpsfLibsReady.then(()=>initMap()).catch(()=>initMap());
+initFarms();refreshFarmUI();window.__GPSF_LIBS_READY.then(status=>{window.__GPSF_LIBS_STATUS=status;initMap();}).catch(()=>{window.__GPSF_LIBS_STATUS={rotate:false};initMap();});
 // Inicia o acompanhamento automaticamente ao abrir o aplicativo.
 // Se o navegador precisar de autorização, o Android exibirá a solicitação.
 window.addEventListener('load',()=>{setTimeout(()=>startGpsTracking(true),500);},{once:true});
