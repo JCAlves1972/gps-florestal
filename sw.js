@@ -6,7 +6,7 @@
  * PDFs, pontos, inventários e medições ficam no armazenamento local do app
  * (localStorage/IndexedDB) e não são apagados por este arquivo.
  */
-const CACHE_NAME = 'gps-florestal-v20';
+const CACHE_NAME = 'gps-florestal-v21';
 const TILE_CACHE = 'gps-florestal-tiles-v1';
 const BASE = self.registration.scope;
 

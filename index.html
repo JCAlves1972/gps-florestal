@@ -7,7 +7,7 @@
 <meta name="description" content="GPS Florestal: mapas, inventário, medições e pontos de campo.">
 <link rel="manifest" href="manifest.json">
 <title>GPS Florestal</title>
-<meta name="gpsf-version" content="20">
+<meta name="gpsf-version" content="21">
 <script>
 /* Bibliotecas independentes: o mapa não espera pelo PDF.js nem pelo controle de rotação. */
 window.__GPSF_PDF_WORKER_SRC = '';
@@ -69,15 +69,35 @@ window.__GPSF_LIBS_READY = (async function(){
     if(item){window.__GPSF_PDF_WORKER_SRC=item.worker;if(window.__GPSF_LIBS_STATUS)window.__GPSF_LIBS_STATUS.pdf=true;}
     return !!item;
   });
-  /* Rotação é opcional: sua demora/falha não impede o mapa de abrir. */
-  const rotatePromise=leafletPromise.then(loaded=>loaded?loadScript(rotateSources):'').then(item=>{
-    if(window.__GPSF_LIBS_STATUS)window.__GPSF_LIBS_STATUS.rotate=!!item;
-    return !!item;
-  });
-  const [cssLoaded,leafletLoaded]=await Promise.all([cssPromise,leafletPromise]);
-  const status={leaflet:!!leafletLoaded,pdf:!!window.pdfjsLib,rotate:false,css:!!cssLoaded};
+  /* A rotação precisa estar carregada ANTES de criar o mapa.
+     Usa prazo curto e duas fontes alternativas para não deixar a tela presa. */
+  function loadRotateScript(list, timeoutMs=3500){
+    return new Promise(resolve=>{
+      let i=0, finished=false;
+      function next(){
+        if(i>=list.length){if(!finished){finished=true;resolve('');}return;}
+        const item=list[i++],script=document.createElement('script');
+        script.src=item;script.async=true;
+        let settled=false;
+        const timer=setTimeout(()=>{
+          if(settled)return;settled=true;script.remove();next();
+        },timeoutMs);
+        script.onload=()=>{
+          if(settled)return;settled=true;clearTimeout(timer);
+          if(!finished){finished=true;resolve(item);}
+        };
+        script.onerror=()=>{
+          if(settled)return;settled=true;clearTimeout(timer);script.remove();next();
+        };
+        document.head.appendChild(script);
+      }
+      next();
+    });
+  }
+  const rotatePromise=leafletPromise.then(loaded=>loaded?loadRotateScript(rotateSources):'');
+  const [cssLoaded,leafletLoaded,rotateLoaded]=await Promise.all([cssPromise,leafletPromise,rotatePromise]);
+  const status={leaflet:!!leafletLoaded,pdf:!!window.pdfjsLib,rotate:!!rotateLoaded,css:!!cssLoaded};
   window.__GPSF_LIBS_STATUS=status;
-  rotatePromise.then(ok=>{status.rotate=ok;});
   return status;
 })();
 </script>
@@ -180,7 +200,7 @@ main{padding:8px;gap:9px}
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
 </div>
-</main><footer>GPS Florestal • versão 20 • inicialização independente do mapa</footer>
+</main><footer>GPS Florestal • versão 21 • inicialização independente do mapa</footer>
 
 <script>
 'use strict';
@@ -392,6 +412,7 @@ function initMap(){
     zoomControl:true,
     preferCanvas:true,
     rotate:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate),
+    bearing:0,
     touchRotate:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate),
     rotateControl:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate)
    }).setView([-22.3,-49],10);
