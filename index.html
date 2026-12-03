@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <title>GPS Florestal</title>
 <script>
-/* Carregamento resiliente das bibliotecas cartográficas, com fontes alternativas. */
+/* Bibliotecas independentes: o mapa não espera pelo PDF.js nem pelo controle de rotação. */
 window.__GPSF_PDF_WORKER_SRC = '';
 window.__GPSF_LIBS_READY = (async function(){
   const cssSources = [
@@ -32,35 +32,52 @@ window.__GPSF_LIBS_READY = (async function(){
   ];
   function loadCss(list){
     return new Promise(resolve=>{
-      let i=0;
+      let i=0, finished=false;
       function next(){
-        if(i>=list.length){resolve(false);return;}
+        if(i>=list.length){if(!finished){finished=true;resolve(false);}return;}
         const link=document.createElement('link');link.rel='stylesheet';link.href=list[i++];
-        link.onload=()=>resolve(true);link.onerror=()=>{link.remove();next();};document.head.appendChild(link);
+        let settled=false;
+        const timer=setTimeout(()=>{if(settled)return;settled=true;link.remove();next();},7000);
+        link.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(!finished){finished=true;resolve(true);}};
+        link.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);link.remove();next();};
+        document.head.appendChild(link);
       }
       next();
     });
   }
-  function loadScript(list, getUrl){
+  function loadScript(list,getUrl){
     return new Promise(resolve=>{
-      let i=0;
+      let i=0, finished=false;
       function next(){
-        if(i>=list.length){resolve('');return;}
+        if(i>=list.length){if(!finished){finished=true;resolve('');}return;}
         const item=list[i++],src=getUrl?getUrl(item):item;
         const script=document.createElement('script');script.src=src;script.async=true;
-        script.onload=()=>resolve(item);script.onerror=()=>{script.remove();next();};document.head.appendChild(script);
+        let settled=false;
+        const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();next();},7000);
+        script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(!finished){finished=true;resolve(item);}};
+        script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();next();};
+        document.head.appendChild(script);
       }
       next();
     });
   }
   const cssPromise=loadCss(cssSources);
   const leafletPromise=loadScript(leafletSources);
-  const pdfPromise=loadScript(pdfSources,item=>item.src);
-  const [,leafletLoaded,pdfLoaded]=await Promise.all([cssPromise,leafletPromise,pdfPromise]);
-  let rotateLoaded='';
-  if(leafletLoaded) rotateLoaded=await loadScript(rotateSources);
-  if(pdfLoaded) window.__GPSF_PDF_WORKER_SRC=pdfLoaded.worker;
-  return {leaflet:!!leafletLoaded,pdf:!!pdfLoaded,rotate:!!rotateLoaded,css:await cssPromise};
+  /* PDF.js carrega em paralelo e nunca bloqueia a inicialização do mapa. */
+  window.__GPSF_PDF_READY=loadScript(pdfSources,item=>item.src).then(item=>{
+    if(item){window.__GPSF_PDF_WORKER_SRC=item.worker;if(window.__GPSF_LIBS_STATUS)window.__GPSF_LIBS_STATUS.pdf=true;}
+    return !!item;
+  });
+  /* Rotação é opcional: sua demora/falha não impede o mapa de abrir. */
+  const rotatePromise=leafletPromise.then(loaded=>loaded?loadScript(rotateSources):'').then(item=>{
+    if(window.__GPSF_LIBS_STATUS)window.__GPSF_LIBS_STATUS.rotate=!!item;
+    return !!item;
+  });
+  const [cssLoaded,leafletLoaded]=await Promise.all([cssPromise,leafletPromise]);
+  const status={leaflet:!!leafletLoaded,pdf:!!window.pdfjsLib,rotate:false,css:!!cssLoaded};
+  window.__GPSF_LIBS_STATUS=status;
+  rotatePromise.then(ok=>{status.rotate=ok;});
+  return status;
 })();
 </script>
 <style>
@@ -162,7 +179,7 @@ main{padding:8px;gap:9px}
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
 </div>
-</main><footer>GPS Florestal • versão 17 • módulo no menu</footer>
+</main><footer>GPS Florestal • versão 18 • inicialização independente do mapa</footer>
 
 <script>
 'use strict';
@@ -384,9 +401,9 @@ function initMap(){
   streetPrimary.on('tileload',()=>{loaded++;$('mapStatus').textContent='Mapa de ruas carregado.';});
   streetPrimary.on('tileerror',()=>{errors++;if(!fallback&&loaded===0&&errors>=2){fallback=true;if(map.hasLayer(streetPrimary))map.removeLayer(streetPrimary);streetLayer=streetBackup;streetBackup.addTo(map);$('mapStatus').textContent='Carregando mapa alternativo…';}});
   streetBackup.on('tileload',()=>$('mapStatus').textContent='Mapa alternativo de ruas carregado.');
-  streetBackup.on('tileerror',()=>$('mapStatus').textContent='Não foi possível carregar o mapa. Confira a conexão.');
+  streetBackup.on('tileerror',()=>$('mapStatus').textContent='Mapa de ruas indisponível nos servidores de mapas. Confira a conexão e tente novamente mais tarde.');
   satLayer.on('tileload',()=>$('mapStatus').textContent='Imagem de satélite carregada.');
-  satLayer.on('tileerror',()=>$('mapStatus').textContent='Falha ao carregar satélite. Tente Ruas / estradas.');
+  satLayer.on('tileerror',()=>$('mapStatus').textContent='Imagens de satélite indisponíveis no servidor. Confira a conexão e tente Ruas / estradas.');
   streetPrimary.addTo(map);pointLayer=L.layerGroup().addTo(map);
   const mapEl=map.getContainer();
   function setFullscreenUI(active){
