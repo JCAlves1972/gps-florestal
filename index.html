@@ -117,6 +117,11 @@ button.secondary,.filebtn.secondary{background:#e8eee8;color:var(--g)}button.dan
 
 .map-exit-fullscreen{position:absolute;top:10px;right:10px;z-index:10000;background:#173d2b;color:#fff;border:2px solid #fff;box-shadow:0 2px 8px #0004;padding:9px 12px;min-height:42px;border-radius:10px}
 #map.map-fullscreen .map-exit-fullscreen{display:inline-flex!important}
+/* Botão flutuante de retorno à posição GPS: permanece sobre o mapa, inclusive em tela inteira. */
+#gpsFloatBtn{position:absolute;right:14px;bottom:18px;z-index:1200;width:54px;height:54px;min-height:54px;padding:0;border:3px solid #fff;border-radius:50%;background:#087cff;color:#fff;box-shadow:0 2px 10px #0006;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+#gpsFloatBtn:active{transform:scale(.94);background:#075fc0}
+#gpsFloatBtn:focus-visible{outline:3px solid #ffcf33;outline-offset:3px}
+#map.map-fullscreen #gpsFloatBtn{position:fixed;right:18px;bottom:max(22px,env(safe-area-inset-bottom));z-index:12000}
 
 #map.map-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;z-index:3000!important;border:0!important;border-radius:0!important;background:#f2f5f1}
 .leaflet-control-fullscreen a{width:auto!important;min-width:42px;padding:0 10px!important;font-size:13px!important;font-weight:700!important;color:#173d2b!important;background:#fff!important}
@@ -184,7 +189,7 @@ main{padding:8px;gap:9px}
 </aside>
 <main>
 <section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
-<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
+<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
 <div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
 <section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p>
@@ -485,6 +490,14 @@ function startGpsTracking(showPermissionHint=true){
 $('startGps').onclick=()=>startGpsTracking(true);
 $('stopGps').onclick=()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsStatus').textContent='GPS pausado';};
 $('centerGps').onclick=()=>{if(currentPosition&&map)map.setView([currentPosition.lat,currentPosition.lon],17);else alert('Ative o GPS e aguarde a posição.');};
+function centerMapOnGps(){
+ const btn=$('gpsFloatBtn');
+ if(currentPosition&&map){map.setView([currentPosition.lat,currentPosition.lon],17,{animate:true});if(gpsMarker&&gpsMarker.getPopup())gpsMarker.openPopup();$('mapStatus').textContent='Mapa centralizado na sua posição GPS.';return;}
+ $('mapStatus').textContent='Aguardando posição GPS… Ative a localização do aparelho e permita o acesso.';
+ startGpsTracking(false);
+}
+$('gpsFloatBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();centerMapOnGps();});
+$('gpsFloatBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 function geoPdf(bytes){
  const raw=new TextDecoder('latin1').decode(bytes),g=raw.match(/\/GPTS\s*\[([^\]]+)\]/s);if(!g)return null;
  const n=(g[1].match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)||[]).map(Number);if(n.length<8||n.length%2)return null;
