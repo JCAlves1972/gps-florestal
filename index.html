@@ -186,6 +186,14 @@ main{padding:8px;gap:9px}
 #moduleFlorestalBtn:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}
 </style>
 
+
+<style>
+#inventorySection .inventory-volume-field{grid-column:1/-1}
+#inventorySection #invVolume{font-weight:700;background:#edf4ef;color:#174b35}
+#inventorySection #inventorySelect{display:none!important}
+#inventorySection .grid2{align-items:start}
+</style>
+
 </head>
 <body>
 <header id="appHeader">
@@ -228,7 +236,44 @@ main{padding:8px;gap:9px}
 <p id="moduleStatus" class="small">Nenhuma localização do módulo salva nesta fazenda.</p><p id="routeStatus" class="small"></p></div></section>
 
 
-<section class="card" id="inventorySection"><h2>Inventário da fazenda ativa</h2><p class="hint">Cálculo-base: VMI × fustes/ha = m³/ha. Volume estimado = área × m³/ha. A altura média fica registrada no inventário e na medição.</p><label>Talhão<select id="inventorySelect"><option value="">Selecione um talhão</option></select></label><div class="grid2"><label>Número do talhão<input id="invName" placeholder="Ex.: 001-01"></label><label>Área do inventário (ha)<input id="invArea" type="number" min="0" step="any"></label><label>VMI (m³/árvore)<input id="invVmi" type="number" min="0" step="any"></label><label>Fustes por hectare<input id="invStems" type="number" min="0" step="any"></label><label>Altura média (m)<input id="invHeight" type="number" min="0" step="any"></label><label>Volume total do inventário (m³)<input id="invVolume" type="number" min="0" step="any"></label></div><div class="grid2"><div class="result"><span>Rendimento calculado</span><strong id="invYield">— m³/ha</strong></div><div class="result"><span>Volume calculado</span><strong id="invCalcVolume">— m³</strong></div></div><div class="actions"><button id="saveInventory">Salvar / atualizar talhão</button><button id="clearInventory" class="secondary">Limpar campos</button></div><h3>Talhões cadastrados <span id="invCount" class="small">(0)</span></h3><div id="inventoryList"><p class="muted">Nenhum talhão cadastrado.</p></div></section>
+<section class="card" id="inventorySection">
+<h2>Inventário da fazenda</h2>
+<p class="hint">Informe a fazenda e os dados do talhão. O volume total é calculado automaticamente.</p>
+<label>Fazenda
+<input id="invFarmName" type="text" placeholder="Digite o nome da fazenda">
+</label>
+<label>Número do talhão
+<input id="invName" type="text" placeholder="Ex.: 001-01">
+</label>
+<div class="grid2">
+<label>Área (hectares)
+<input id="invArea" type="number" min="0" step="any" placeholder="Ex.: 25,5">
+</label>
+<label>VMI médio (m³/árvore)
+<input id="invVmi" type="number" min="0" step="any" placeholder="Ex.: 0,25">
+</label>
+<label>Árvores/hectare
+<input id="invStems" type="number" min="0" step="any" placeholder="Ex.: 1.100">
+</label>
+<label>Altura média (m)
+<input id="invHeight" type="number" min="0" step="any" placeholder="Ex.: 18">
+</label>
+<label class="inventory-volume-field">Volume total (m³)
+<input id="invVolume" type="number" min="0" step="any" readonly placeholder="Calculado automaticamente">
+</label>
+</div>
+<select id="inventorySelect" aria-label="Registro de inventário selecionado" hidden><option value="">Novo talhão</option></select>
+<div class="actions">
+<button id="saveInventory">Salvar / atualizar talhão</button>
+<button id="clearInventory" class="secondary">Limpar campos</button>
+</div>
+<h3>Talhões cadastrados <span id="invCount" class="small">(0)</span></h3>
+<div id="inventoryList"><p class="muted">Nenhum talhão cadastrado.</p></div>
+<div hidden>
+<strong id="invYield">— m³/ha</strong>
+<strong id="invCalcVolume">— m³</strong>
+</div>
+</section>
 <section class="card" id="measureSection"><h2>Medição de área do talhão</h2><p class="hint">Marque no mapa os vértices do contorno ou adicione sua posição GPS. São necessários pelo menos 3 pontos.</p><label>Nome / número do talhão medido<input id="areaName" placeholder="Ex.: 001-01"></label><div class="actions"><button id="startMeasure">Começar a marcar no mapa</button><button id="addGpsVertex" class="secondary">Adicionar posição GPS</button></div><div class="actions"><button id="undoVertex" class="secondary">Desfazer vértice</button><button id="clearVertices" class="secondary">Limpar vértices</button></div><p id="measureStatus" class="small">Medição desligada.</p><div class="grid2"><div class="result"><span>Vértices</span><strong id="vertexCount">0</strong></div><div class="result"><span>Área medida</span><strong id="areaHaResult">0,000 ha</strong></div></div><label>Talhão do inventário para calcular o volume<select id="measureInventory"><option value="">Usar rendimento manual</option></select></label><label>Rendimento manual (m³/ha), se não usar inventário<input id="yieldM3Ha" type="number" min="0" step="any" placeholder="Opcional"></label><div class="grid2"><div class="result"><span>Volume estimado da área</span><strong id="totalM3Result">— m³</strong></div><div class="result"><span>Rendimento aplicado</span><strong id="yieldResult">— m³/ha</strong></div></div><div class="actions"><button id="saveArea">Salvar medição</button><button id="exportAreas" class="secondary">Exportar medições</button></div><h3>Medições salvas <span id="areaCount" class="small">(0)</span></h3><div id="areasList"><p class="muted">Nenhuma medição salva.</p></div></section>
 <section class="card" id="pointsSection"><h2>Registrar ponto de campo</h2><label>Nome do ponto<input id="pointName" placeholder="Ex.: entrada do talhão"></label><label>Tipo<select id="pointType"><option>Talhão</option><option>Estrada</option><option>Acesso</option><option>Obstáculo</option><option>Máquina</option><option>Ocorrência</option><option>Outro</option></select></label><label>Observações<textarea id="pointNotes" rows="2"></textarea></label><button id="savePoint">Salvar ponto com GPS</button><h3>Pontos salvos <span id="pointCount" class="small">(0)</span></h3><div id="pointsList"><p class="muted">Nenhum ponto registrado.</p></div></section>
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
@@ -402,11 +447,13 @@ function renderPoints(){
 }
 $('savePoint').onclick=()=>{if(!currentPosition)return alert('Ative o GPS e aguarde uma posição.');const name=$('pointName').value.trim();if(!name)return alert('Informe o nome do ponto.');const p={id:uid(),farmId:activeId,name,type:$('pointType').value,notes:$('pointNotes').value.trim(),lat:currentPosition.lat,lon:currentPosition.lon,accuracy:currentPosition.accuracy,createdAt:new Date().toISOString()};const all=getPoints();all.unshift(p);setPoints(all);$('pointName').value='';$('pointNotes').value='';};
 function renderInventory(){
- const f=activeFarm(),sel=$('inventorySelect'),ms=$('measureInventory');sel.innerHTML='<option value="">Selecione um talhão</option>';ms.innerHTML='<option value="">Usar rendimento manual</option>';
+ const f=activeFarm(),sel=$('inventorySelect'),ms=$('measureInventory');
+ sel.innerHTML='<option value="">Novo talhão</option>';ms.innerHTML='<option value="">Usar rendimento manual</option>';
+ $('invFarmName').value=f.name||'';
  f.inventory.forEach(i=>{[sel,ms].forEach(s=>{const o=document.createElement('option');o.value=i.id;o.textContent=i.name;s.append(o);});});
  $('invCount').textContent='('+f.inventory.length+')';const root=$('inventoryList');root.innerHTML='';
  if(!f.inventory.length){root.innerHTML='<p class="muted">Nenhum talhão cadastrado.</p>';return;}
- f.inventory.forEach(i=>{const y=i.vmi!=null&&i.stems!=null?i.vmi*i.stems:null,d=document.createElement('div');d.className='item';const b=document.createElement('b');b.textContent=i.name;d.append(b);const p=document.createElement('div');p.className='small';p.textContent='Área '+(i.area==null?'—':fmt(i.area,2)+' ha')+' • VMI '+(i.vmi??'—')+' • Fustes/ha '+(i.stems??'—')+' • Altura '+(i.height==null?'—':fmt(i.height,1)+' m')+' • '+(y==null?'m³/ha —':fmt(y,2)+' m³/ha');d.append(p);const a=document.createElement('div');a.className='actions';
+ f.inventory.forEach(i=>{const y=i.vmi!=null&&i.stems!=null?i.vmi*i.stems:null,vol=y!=null&&i.area!=null?y*i.area:null,d=document.createElement('div');d.className='item';const b=document.createElement('b');b.textContent='Talhão '+i.name;d.append(b);const p=document.createElement('div');p.className='small';p.textContent='Área '+(i.area==null?'—':fmt(i.area,2)+' ha')+' • VMI '+(i.vmi??'—')+' • Árvores/ha '+(i.stems??'—')+' • Altura '+(i.height==null?'—':fmt(i.height,1)+' m')+' • Volume '+(vol==null?'—':fmt(vol,2)+' m³');d.append(p);const a=document.createElement('div');a.className='actions';
   const edit=document.createElement('button');edit.className='secondary';edit.textContent='Editar';edit.onclick=()=>loadInventory(i.id);
   const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.onclick=()=>{if(confirm('Excluir o inventário do talhão '+i.name+'?')){f.inventory=f.inventory.filter(x=>x.id!==i.id);saveFarms();renderInventory();}};
   a.append(edit,del);d.append(a);root.append(d);
@@ -414,10 +461,10 @@ function renderInventory(){
 }
 function loadInventory(id){const i=activeFarm().inventory.find(x=>x.id===id);if(!i)return;$('inventorySelect').value=id;$('invName').value=i.name;$('invArea').value=i.area??'';$('invVmi').value=i.vmi??'';$('invStems').value=i.stems??'';$('invHeight').value=i.height??'';$('invVolume').value=i.volume??'';updateInvCalc();}
 $('inventorySelect').onchange=()=>loadInventory($('inventorySelect').value);
-function updateInvCalc(){const v=num('invVmi'),s=num('invStems'),a=num('invArea'),y=v!=null&&s!=null?v*s:null;$('invYield').textContent=y==null?'— m³/ha':fmt(y,2)+' m³/ha';$('invCalcVolume').textContent=y==null||a==null?'— m³':fmt(y*a,2)+' m³';}
+function updateInvCalc(){const v=num('invVmi'),s=num('invStems'),a=num('invArea'),y=v!=null&&s!=null?v*s:null,volume=y==null||a==null?null:y*a;$('invYield').textContent=y==null?'— m³/ha':fmt(y,2)+' m³/ha';$('invCalcVolume').textContent=volume==null?'— m³':fmt(volume,2)+' m³';$('invVolume').value=volume==null?'':volume.toFixed(2);}
 ['invArea','invVmi','invStems','invHeight','invVolume'].forEach(id=>$(id).oninput=updateInvCalc);
-$('saveInventory').onclick=()=>{const f=activeFarm(),name=$('invName').value.trim();if(!name)return alert('Informe o número do talhão.');const rec={id:$('inventorySelect').value||uid(),name,area:num('invArea'),vmi:num('invVmi'),stems:num('invStems'),height:num('invHeight'),volume:num('invVolume')};const ix=f.inventory.findIndex(x=>x.id===rec.id);if(ix>=0)f.inventory[ix]=rec;else f.inventory.push(rec);saveFarms();renderInventory();$('inventorySelect').value=rec.id;updateInvCalc();updateMeasure();alert('Inventário salvo na fazenda ativa.');};
-$('clearInventory').onclick=()=>{['inventorySelect','invName','invArea','invVmi','invStems','invHeight','invVolume'].forEach(id=>$(id).value='');updateInvCalc();};
+$('saveInventory').onclick=()=>{const f=activeFarm(),farmName=$('invFarmName').value.trim(),name=$('invName').value.trim();if(!farmName)return alert('Digite o nome da fazenda.');if(!name)return alert('Informe o número do talhão.');if(farmName!==f.name){f.name=farmName;const farmSelect=$('farmSelect');if(farmSelect){const option=[...farmSelect.options].find(o=>o.value===f.id);if(option)option.textContent=f.name;}}const vmi=num('invVmi'),stems=num('invStems'),area=num('invArea'),volume=vmi!=null&&stems!=null&&area!=null?vmi*stems*area:null;const rec={id:$('inventorySelect').value||uid(),name,area,vmi,stems,height:num('invHeight'),volume};const ix=f.inventory.findIndex(x=>x.id===rec.id);if(ix>=0)f.inventory[ix]=rec;else f.inventory.push(rec);saveFarms();renderInventory();$('inventorySelect').value=rec.id;updateInvCalc();updateMeasure();alert('Inventário salvo na fazenda '+f.name+'.');};
+$('clearInventory').onclick=()=>{['inventorySelect','invName','invArea','invVmi','invStems','invHeight','invVolume'].forEach(id=>$(id).value='');$('invFarmName').value=activeFarm().name||'';updateInvCalc();};
 function areaHa(v){
  if(v.length<3)return 0;const R=6371008.8;let sum=0;
  for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];sum+=(b.lon-a.lon)*Math.PI/180*(2+Math.sin(a.lat*Math.PI/180)+Math.sin(b.lat*Math.PI/180));}
