@@ -274,7 +274,7 @@ main{padding:8px;gap:9px}
 <strong id="invCalcVolume">— m³</strong>
 </div>
 </section>
-<section class="card" id="measureSection"><h2>Medição de área do talhão</h2><p class="hint">Marque no mapa os vértices do contorno ou adicione sua posição GPS. São necessários pelo menos 3 pontos.</p><label>Nome / número do talhão medido<input id="areaName" placeholder="Ex.: 001-01"></label><div class="actions"><button id="startMeasure">Começar a marcar no mapa</button><button id="addGpsVertex" class="secondary">Adicionar posição GPS</button></div><div class="actions"><button id="undoVertex" class="secondary">Desfazer vértice</button><button id="clearVertices" class="secondary">Limpar vértices</button></div><p id="measureStatus" class="small">Medição desligada.</p><div class="grid2"><div class="result"><span>Vértices</span><strong id="vertexCount">0</strong></div><div class="result"><span>Área medida</span><strong id="areaHaResult">0,000 ha</strong></div></div><label>Talhão do inventário para calcular o volume<select id="measureInventory"><option value="">Usar rendimento manual</option></select></label><label>Rendimento manual (m³/ha), se não usar inventário<input id="yieldM3Ha" type="number" min="0" step="any" placeholder="Opcional"></label><div class="grid2"><div class="result"><span>Volume estimado da área</span><strong id="totalM3Result">— m³</strong></div><div class="result"><span>Rendimento aplicado</span><strong id="yieldResult">— m³/ha</strong></div></div><div class="actions"><button id="saveArea">Salvar medição</button><button id="exportAreas" class="secondary">Exportar medições</button></div><h3>Medições salvas <span id="areaCount" class="small">(0)</span></h3><div id="areasList"><p class="muted">Nenhuma medição salva.</p></div></section>
+<section class="card" id="measureSection"><h2>Medição de área do talhão</h2><p class="hint">Escolha a medição automática caminhando pelo contorno com o GPS ligado ou marque os vértices manualmente no mapa.</p><label>Nome / número do talhão medido<input id="areaName" placeholder="Ex.: 001-01"></label><div class="actions"><button id="startAutoMeasure">▶ Iniciar medição automática</button><button id="stopAutoMeasure" class="secondary" disabled>■ Finalizar caminhada</button></div><p class="small">Na medição automática, caminhe devagar pelo limite do talhão. O GPS registra pontos ao longo do percurso, sem precisar tocar na tela a cada vértice.</p><div class="actions"><button id="startMeasure" class="secondary">Marcar manualmente no mapa</button><button id="addGpsVertex" class="secondary">Adicionar posição GPS</button></div><div class="actions"><button id="undoVertex" class="secondary">Desfazer último ponto</button><button id="clearVertices" class="secondary">Limpar vértices</button></div><p id="measureStatus" class="small">Medição desligada.</p><div class="grid2"><div class="result"><span>Vértices</span><strong id="vertexCount">0</strong></div><div class="result"><span>Área medida</span><strong id="areaHaResult">0,000 ha</strong></div></div><label>Talhão do inventário para calcular o volume<select id="measureInventory"><option value="">Usar rendimento manual</option></select></label><label>Rendimento manual (m³/ha), se não usar inventário<input id="yieldM3Ha" type="number" min="0" step="any" placeholder="Opcional"></label><div class="grid2"><div class="result"><span>Volume estimado da área</span><strong id="totalM3Result">— m³</strong></div><div class="result"><span>Rendimento aplicado</span><strong id="yieldResult">— m³/ha</strong></div></div><div class="actions"><button id="saveArea">Salvar medição</button><button id="exportAreas" class="secondary">Exportar medições</button></div><h3>Medições salvas <span id="areaCount" class="small">(0)</span></h3><div id="areasList"><p class="muted">Nenhuma medição salva.</p></div></section>
 <section class="card" id="pointsSection"><h2>Registrar ponto de campo</h2><label>Nome do ponto<input id="pointName" placeholder="Ex.: entrada do talhão"></label><label>Tipo<select id="pointType"><option>Talhão</option><option>Estrada</option><option>Acesso</option><option>Obstáculo</option><option>Máquina</option><option>Ocorrência</option><option>Outro</option></select></label><label>Observações<textarea id="pointNotes" rows="2"></textarea></label><button id="savePoint">Salvar ponto com GPS</button><h3>Pontos salvos <span id="pointCount" class="small">(0)</span></h3><div id="pointsList"><p class="muted">Nenhum ponto registrado.</p></div></section>
 <section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
 <section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
@@ -480,13 +480,48 @@ function drawMeasure(){
  const ll=vertices.map(v=>[v.lat,v.lon]);vertices.forEach((v,i)=>vertexMarkers.push(L.circleMarker([v.lat,v.lon],{radius:6,color:'#fff',weight:2,fillColor:'#ef7d00',fillOpacity:1}).addTo(map).bindTooltip('Vértice '+(i+1))));
  if(ll.length>=3)measurePolygon=L.polygon(ll,{color:'#ef7d00',weight:3,fillOpacity:.18}).addTo(map);else if(ll.length>=2)measureLine=L.polyline(ll,{color:'#ef7d00',weight:3,dashArray:'6 5'}).addTo(map);updateMeasure();
 }
-function addVertex(lat,lon){vertices.push({lat:Number(lat),lon:Number(lon)});drawMeasure();$('measureStatus').textContent=vertices.length<3?'Marque pelo menos 3 vértices.':'Contorno calculado; confira os limites.';}
-$('startMeasure').onclick=()=>{measureMode=!measureMode;$('startMeasure').textContent=measureMode?'Parar de marcar':'Começar a marcar no mapa';$('measureStatus').textContent=measureMode?'Toque nos cantos do talhão no mapa.':'Medição pausada.';};
-$('addGpsVertex').onclick=()=>{if(!currentPosition)return alert('Ative o GPS primeiro.');addVertex(currentPosition.lat,currentPosition.lon);};
+let autoMeasureWatchId=null,lastAutoVertex=null,lastAutoTimestamp=0;
+function addVertex(lat,lon){vertices.push({lat:Number(lat),lon:Number(lon)});drawMeasure();$('measureStatus').textContent=vertices.length<3?'Marque pelo menos 3 pontos.':'Contorno calculado; confira os limites.';}
+function autoDistanceMeters(a,b){const R=6371000,rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLon=(b.lon-a.lon)*rad,x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function stopAutoMeasure(showMessage=true){
+ if(autoMeasureWatchId!==null){navigator.geolocation.clearWatch(autoMeasureWatchId);autoMeasureWatchId=null;}
+ $('startAutoMeasure').disabled=false;$('stopAutoMeasure').disabled=true;
+ if(showMessage)$('measureStatus').textContent='Caminhada finalizada. '+vertices.length+' pontos registrados. Confira o contorno antes de salvar.';
+}
+$('startAutoMeasure').onclick=()=>{
+ if(!navigator.geolocation)return alert('Este aparelho não oferece acesso ao GPS.');
+ if(autoMeasureWatchId!==null)return;
+ if(!confirm('A medição automática vai registrar sua caminhada pelo limite do talhão. Comece próximo ao ponto inicial e percorra todo o contorno. Deseja iniciar?'))return;
+ measureMode=false;$('startMeasure').textContent='Marcar manualmente no mapa';
+ lastAutoVertex=null;lastAutoTimestamp=0;
+ $('startAutoMeasure').disabled=true;$('stopAutoMeasure').disabled=false;
+ $('measureStatus').textContent='Aguardando sinal GPS para iniciar a caminhada…';
+ autoMeasureWatchId=navigator.geolocation.watchPosition(pos=>{
+   const c={lat:pos.coords.latitude,lon:pos.coords.longitude};
+   const accuracy=Number(pos.coords.accuracy)||999;
+   if(accuracy>25){$('measureStatus').textContent='Precisão GPS '+Math.round(accuracy)+' m. Aguardando sinal melhor (até 25 m).';return;}
+   const now=Date.now();
+   if(!lastAutoVertex){addVertex(c.lat,c.lon);lastAutoVertex=c;lastAutoTimestamp=now;$('measureStatus').textContent='Medição automática ativa • primeiro ponto registrado.';return;}
+   const moved=autoDistanceMeters(lastAutoVertex,c);
+   if(moved>=4 && now-lastAutoTimestamp>=2500){
+     addVertex(c.lat,c.lon);lastAutoVertex=c;lastAutoTimestamp=now;
+     $('measureStatus').textContent='Medição automática ativa • '+vertices.length+' pontos • precisão '+Math.round(accuracy)+' m.';
+   }
+ },err=>{
+   const msgs={1:'Permita o acesso à localização para medir o talhão.',2:'Sinal GPS indisponível. Vá para um local com melhor recepção.',3:'Tempo esgotado aguardando GPS.'};
+   $('measureStatus').textContent=msgs[err.code]||'Falha ao obter GPS.';
+   stopAutoMeasure(false);
+   alert(msgs[err.code]||'Falha ao obter GPS.');
+ },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+};
+$('stopAutoMeasure').onclick=()=>stopAutoMeasure(true);
+$('startMeasure').onclick=()=>{if(autoMeasureWatchId!==null)return alert('Finalize a medição automática antes de marcar manualmente.');measureMode=!measureMode;$('startMeasure').textContent=measureMode?'Parar marcação manual':'Marcar manualmente no mapa';$('measureStatus').textContent=measureMode?'Toque nos cantos do talhão no mapa.':'Medição manual pausada.';};
+$('addGpsVertex').onclick=()=>{if(autoMeasureWatchId!==null)return alert('Finalize a medição automática antes de adicionar um ponto manual.');if(!currentPosition)return alert('Ative o GPS primeiro.');addVertex(currentPosition.lat,currentPosition.lon);};
 $('undoVertex').onclick=()=>{vertices.pop();drawMeasure();};
-$('clearVertices').onclick=()=>{if(confirm('Limpar os vértices atuais?')){vertices=[];drawMeasure();}};
+$('clearVertices').onclick=()=>{if(confirm('Limpar os vértices atuais?')){if(autoMeasureWatchId!==null)stopAutoMeasure(false);vertices=[];lastAutoVertex=null;drawMeasure();$('measureStatus').textContent='Vértices limpos.';}};
 $('measureInventory').onchange=updateMeasure;$('yieldM3Ha').oninput=updateMeasure;
 $('saveArea').onclick=()=>{
+ if(autoMeasureWatchId!==null)return alert('Finalize a caminhada antes de salvar a medição.');
  const f=activeFarm(),name=$('areaName').value.trim(),ha=areaHa(vertices),inv=f.inventory.find(i=>i.id===$('measureInventory').value),y=inv&&inv.vmi!=null&&inv.stems!=null?inv.vmi*inv.stems:num('yieldM3Ha');
  if(!name)return alert('Informe o número do talhão.');if(vertices.length<3||ha<=0)return alert('Marque pelo menos 3 vértices válidos.');
  const rec={id:uid(),name,vertices:vertices.map(v=>({...v})),areaHa:ha,inventoryId:inv?.id||null,inventoryName:inv?.name||null,vmi:inv?.vmi??null,stems:inv?.stems??null,height:inv?.height??null,yieldM3Ha:y,totalM3:y==null?null:ha*y,createdAt:new Date().toISOString()};
