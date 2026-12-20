@@ -152,7 +152,10 @@ footer{text-align:center;padding:8px 15px 20px;color:var(--muted);font-size:12px
 
 .module-box{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.module-box h3{margin:0 0 6px}.module-box .actions{margin-top:8px}
 #toolsPanel{display:none}
-#toolsPanel.open{display:contents}
+#toolsPanel.open{display:block}
+#toolsPanel.open > .card{display:none}
+#toolsPanel.open > .card.active-guide{display:block}
+#toolsPanel.open > .card.active-guide .module-box{display:block}
 main{padding:8px;gap:9px}
 #mapSection{order:-1;padding:10px}
 #mapSection h2{margin-bottom:7px}
@@ -177,7 +180,7 @@ main{padding:8px;gap:9px}
     <a href="#navCard"><span>🧭</span> Navegação</a>
     <a href="#farmsSection"><span>🌲</span> Fazendas e mapas</a>
     <a href="#gpsSection"><span>📍</span> GPS e posição</a>
-    <a href="#survivalModuleSection"><span>🛟</span> Módulo de sobrevivência</a>
+    <a href="#survivalModuleGuide"><span>🛟</span> Módulo de sobrevivência</a>
     <a href="#pdfSection"><span>📄</span> Mapas PDF / GeoPDF</a>
     <a href="#inventorySection"><span>🌳</span> Inventário florestal</a>
     <a href="#measureSection"><span>📐</span> Medição de talhões</a>
@@ -548,18 +551,66 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addE
 (function(){
   const menu=document.getElementById('appMenu'),shade=document.getElementById('menuShade');
   const openBtn=document.getElementById('menuOpen'),closeBtn=document.getElementById('menuClose');
-  if(!menu||!shade||!openBtn||!closeBtn)return;
   const tools=document.getElementById('toolsPanel');
-  function openMenu(){menu.classList.add('open');menu.setAttribute('aria-hidden','false');openBtn.setAttribute('aria-expanded','true');shade.hidden=false;document.body.style.overflow='hidden';}
-  function closeMenu(){menu.classList.remove('open');menu.setAttribute('aria-hidden','true');openBtn.setAttribute('aria-expanded',tools.classList.contains('open')?'true':'false');shade.hidden=true;document.body.style.overflow='';}
+  if(!menu||!shade||!openBtn||!closeBtn||!tools)return;
+
+  // Separa o módulo de sobrevivência em uma guia própria, sem recriar seus controles.
+  const moduleBox=document.getElementById('survivalModuleSection');
+  if(moduleBox && !document.getElementById('survivalModuleGuide')){
+    const guide=document.createElement('section');
+    guide.className='card'; guide.id='survivalModuleGuide';
+    const heading=document.createElement('h2'); heading.textContent='Módulo de sobrevivência';
+    guide.appendChild(heading); guide.appendChild(moduleBox);
+    tools.insertBefore(guide, document.getElementById('pdfSection'));
+  }
+
+  function openMenu(){
+    menu.classList.add('open'); menu.setAttribute('aria-hidden','false');
+    openBtn.setAttribute('aria-expanded','true'); shade.hidden=false;
+    document.body.style.overflow='hidden';
+  }
+  function closeMenu(){
+    menu.classList.remove('open'); menu.setAttribute('aria-hidden','true');
+    shade.hidden=true; document.body.style.overflow='';
+    openBtn.setAttribute('aria-expanded',tools.classList.contains('open')?'true':'false');
+  }
+  function showGuide(target){
+    tools.querySelectorAll(':scope > .card').forEach(card=>card.classList.remove('active-guide'));
+    const guide=target && target.closest('.card');
+    if(guide && guide.parentElement===tools){
+      tools.classList.add('open'); guide.classList.add('active-guide');
+      guide.scrollIntoView({behavior:'smooth',block:'start'});
+    } else {
+      tools.classList.remove('open');
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+  }
   openBtn.addEventListener('click',()=>{
-    if(tools.classList.contains('open')){tools.classList.remove('open');closeMenu();openBtn.setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});}
-    else{tools.classList.add('open');openMenu();}
+    if(menu.classList.contains('open')) closeMenu();
+    else openMenu();
   });
-  closeBtn.addEventListener('click',closeMenu);shade.addEventListener('click',closeMenu);
-  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{const target=document.querySelector(a.getAttribute('href'));if(target){e.preventDefault();if(target.id!=='mapSection')tools.classList.add('open');closeMenu();target.scrollIntoView({behavior:'smooth',block:'start'});if(target.id==='mapSection'&&typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),250);}}));
+  closeBtn.addEventListener('click',closeMenu);
+  shade.addEventListener('click',closeMenu);
+
+  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{
+    const selector=a.getAttribute('href');
+    const target=selector && document.querySelector(selector);
+    if(!target){e.preventDefault();return;}
+    e.preventDefault();
+    if(target.id==='mapSection'){
+      tools.querySelectorAll(':scope > .card').forEach(card=>card.classList.remove('active-guide'));
+      tools.classList.remove('open');
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+      if(typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),250);
+    } else {
+      showGuide(target);
+    }
+    closeMenu();
+  }));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
-  window.addEventListener('load',()=>{if(typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),350);},{once:true});
+  window.addEventListener('load',()=>{
+    if(typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),350);
+  },{once:true});
 })();
 </script>
 </body>
