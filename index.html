@@ -261,6 +261,23 @@ body{padding-top:var(--gpsf-header-height,105px)!important}
 }
 </style>
 
+
+<style id="gpsf-map-share-style">
+#mapShareGpsBtn{
+ position:absolute;right:17px;bottom:84px;z-index:1201;
+ width:48px;height:48px;min-height:48px;padding:0;
+ display:flex;align-items:center;justify-content:center;
+ border:3px solid #fff;border-radius:50%;
+ background:#176b45;color:#fff;box-shadow:0 2px 10px #0006;
+ font-size:23px;line-height:1;touch-action:manipulation;
+}
+#mapShareGpsBtn:active{transform:scale(.94)}
+#map.map-fullscreen #mapShareGpsBtn{
+ position:fixed;right:21px;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 66px);
+ z-index:12001;
+}
+</style>
+
 </head>
 <body>
 <header id="appHeader">
@@ -284,7 +301,7 @@ body{padding-top:var(--gpsf-header-height,105px)!important}
 </aside>
 <main>
 <section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="mapPdfBtn" type="button">Escolher PDF</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
-<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p><div id="pdfUtilityPanel" class="card hidden">
+<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button><button id="mapShareGpsBtn" type="button" aria-label="Compartilhar coordenadas GPS" title="Compartilhar minha localização">↗</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p><div id="pdfUtilityPanel" class="card hidden">
   <h2>Ajustar mapa PDF</h2>
   <input id="mapFile" type="file" accept=".pdf,application/pdf" hidden>
   <p id="pdfName" class="small">Nenhum PDF selecionado.</p>
@@ -639,7 +656,10 @@ function initMap(){
    mapEl.classList.toggle('map-fullscreen',active);
    $('mapExitFullscreen').classList.toggle('hidden',!active);
    $('fullscreenBtn').textContent=active?'✕ Sair da tela inteira':'⛶ Tela inteira';
-   setTimeout(()=>map.invalidateSize(true),220);
+   setTimeout(()=>{
+    map.invalidateSize(true);
+    if(pdfOverlay&&map.hasLayer(pdfOverlay))fitPdfBoundsStable(pdfOverlay.getBounds());
+   },260);
   }
   async function toggleFullscreen(){
    const active=mapEl.classList.contains('map-fullscreen');
@@ -655,7 +675,10 @@ function initMap(){
   $('mapExitFullscreen').onclick=toggleFullscreen;
   document.addEventListener('fullscreenchange',()=>{
    if(!document.fullscreenElement&&mapEl.classList.contains('map-fullscreen'))setFullscreenUI(false);
-   setTimeout(()=>map.invalidateSize(true),150);
+   setTimeout(()=>{
+    map.invalidateSize(true);
+    if(pdfOverlay&&map.hasLayer(pdfOverlay))fitPdfBoundsStable(pdfOverlay.getBounds());
+   },220);
   });
   $('mapLayerToggle').onclick=()=>{
     if(map.hasLayer(streetLayer)){
@@ -731,6 +754,10 @@ $('shareGpsLocation').onclick=async()=>{
   if(error&&error.name!=='AbortError')alert('Não foi possível abrir o compartilhamento. Tente novamente.');
  }
 };
+
+$('mapShareGpsBtn').onclick=()=>$('shareGpsLocation').click();
+$('mapShareGpsBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+
 function centerMapOnGps(){
  const btn=$('gpsFloatBtn');
  if(currentPosition&&map){map.setView([currentPosition.lat,currentPosition.lon],17,{animate:true});if(gpsMarker&&gpsMarker.getPopup())gpsMarker.openPopup();$('mapStatus').textContent='Mapa centralizado na sua posição GPS.';return;}
