@@ -113,7 +113,7 @@ button.secondary,.filebtn.secondary{background:#e8eee8;color:var(--g)}button.dan
 .grid2,.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .metric,.result{background:#f5f8f4;border-radius:9px;padding:9px}.metric span,.result span{display:block;color:var(--muted);font-size:12px}.metric strong,.result strong{font-size:15px;overflow-wrap:anywhere}
 .status{font-weight:650}#map{height:58vh;min-height:360px;border:1px solid var(--line);border-radius:9px;z-index:1;position:relative}
-.layerbar{display:flex;gap:7px;margin:8px 0}.layerbar button{flex:1}#fullscreenBtn{background:#173d2b!important;color:#fff!important;border:2px solid #173d2b!important;min-height:48px!important}
+.layerbar{display:flex;gap:5px;margin:8px 0}.layerbar button{flex:1;min-width:0;padding:7px 4px;font-size:12px;min-height:40px;white-space:normal;line-height:1.15}#fullscreenBtn{background:#173d2b!important;color:#fff!important;border:2px solid #173d2b!important;min-height:40px!important}#mapPdfBtn{background:#24583d!important;color:#fff!important}
 
 .map-exit-fullscreen{position:absolute;top:10px;right:10px;z-index:10000;background:#173d2b;color:#fff;border:2px solid #fff;box-shadow:0 2px 8px #0004;padding:9px 12px;min-height:42px;border-radius:10px}
 #map.map-fullscreen .map-exit-fullscreen{display:inline-flex!important}
@@ -161,7 +161,7 @@ main{padding:8px;gap:9px}
 #mapSection h2{margin-bottom:7px}
 #map{height:calc(100vh - 205px);height:calc(100dvh - 205px);min-height:390px;max-height:720px}
 #mapStatus{margin:6px 2px 0;font-size:11px}
-.layerbar{margin:6px 0;gap:6px}.layerbar button{min-height:43px;padding:8px 5px;font-size:13px}
+.layerbar{margin:6px 0;gap:5px}.layerbar button{min-height:40px;padding:6px 3px;font-size:11px}
 @media(max-width:420px){#appHeader{min-height:58px;padding:7px 10px}#appHeader h1{font-size:18px}#appHeader p{font-size:10px}#map{height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:360px}main{padding:7px;gap:8px}}
 @media(min-width:700px){#map{height:min(70vh,720px)}}
 
@@ -191,7 +191,7 @@ main{padding:8px;gap:9px}
   <p class="menu-note">O mapa continua sendo a tela principal. Use dois dedos para girar o mapa; o controle de bússola retorna ao norte. Escolha uma ferramenta pelo menu.</p>
 </aside>
 <main>
-<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
+<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="mapPdfBtn" type="button">Escolher PDF</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
 <div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
 <div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
@@ -519,6 +519,14 @@ function geoPdf(bytes){
  const vpStart=raw.lastIndexOf('/VP',g.index),vpText=vpStart>=0?raw.slice(vpStart,g.index):'',bm=vpText.match(/\/BBox\s*\[([^\]]+)\]/s),bbox=bm?(bm[1].match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)||[]).map(Number):null;
  return{south:Math.min(...la),north:Math.max(...la),west:Math.min(...lo),east:Math.max(...lo),bbox:bbox&&bbox.length===4?bbox:null};
 }
+// Atalho no mapa para escolher um PDF. O processamento existente aplica e enquadra GeoPDF automaticamente.
+$('mapPdfBtn').onclick=()=>{const picker=$('mapFile');picker.value='';picker.click();};
+function revealPdfGuideForManualGeoreference(){
+ const tools=$('toolsPanel'),guide=$('pdfSection');
+ if(tools&&guide){tools.classList.add('open');tools.querySelectorAll(':scope > .card').forEach(card=>card.classList.remove('active-guide'));guide.classList.add('active-guide');}
+ $('manualLimits').open=true;
+ guide?.scrollIntoView({behavior:'smooth',block:'start'});
+}
 $('mapFile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;if(pdfObjectUrl)URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=URL.createObjectURL(file);$('pdfName').textContent=file.name;$('overlayStatus').textContent='Lendo PDF e procurando coordenadas…';
  try{
@@ -528,7 +536,7 @@ $('mapFile').onchange=async e=>{
   canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;pdfCanvas=canvas;
   if(geo&&geo.bbox){const [x0,y0,x1,y1]=geo.bbox,p1=vp.convertToViewportPoint(x0,y1),p2=vp.convertToViewportPoint(x1,y0),left=Math.max(0,Math.min(p1[0],p2[0])),top=Math.max(0,Math.min(p1[1],p2[1])),right=Math.min(canvas.width,Math.max(p1[0],p2[0])),bottom=Math.min(canvas.height,Math.max(p1[1],p2[1])),cw=right-left,ch=bottom-top;if(cw>0&&ch>0){const cropped=document.createElement('canvas');cropped.width=Math.round(cw);cropped.height=Math.round(ch);cropped.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,cropped.width,cropped.height);pdfCanvas=cropped;}}
   if(geo){$('south').value=geo.south;$('north').value=geo.north;$('west').value=geo.west;$('east').value=geo.east;$('manualLimits').open=false;$('overlayStatus').textContent='Coordenadas GeoPDF encontradas. Aplicando…';await applyPdf();}
-  else{$('manualLimits').open=true;$('overlayStatus').textContent='Não encontrei coordenadas GeoPDF. Preencha os quatro limites manualmente.';}
+  else{$('manualLimits').open=true;$('overlayStatus').textContent='Este PDF não contém georreferenciamento automático. Informe os limites para posicioná-lo.';revealPdfGuideForManualGeoreference();}
  }catch(err){$('overlayStatus').textContent='Erro ao ler PDF: '+err.message;}
 };
 async function applyPdf(){
@@ -536,8 +544,9 @@ async function applyPdf(){
  const s=num('south'),w=num('west'),n=num('north'),e=num('east');
  if([s,w,n,e].some(x=>x==null)||!(s<n&&w<e)||s< -90||n>90||w< -180||e>180)return alert('Confira as quatro coordenadas.');
  if(!map)return alert('O mapa ainda não foi iniciado.');
- const bounds=[[s,w],[n,e]],data=pdfCanvas.toDataURL('image/png');if(pdfOverlay)map.removeLayer(pdfOverlay);
- pdfOverlay=L.imageOverlay(data,bounds,{opacity:.82,interactive:true}).addTo(map);map.fitBounds(bounds);
+ const bounds=[[s,w],[n,e]],data=pdfCanvas.toDataURL('image/png');
+ const nextOverlay=L.imageOverlay(data,bounds,{opacity:.82,interactive:true}).addTo(map);
+ if(pdfOverlay)map.removeLayer(pdfOverlay);pdfOverlay=nextOverlay;map.fitBounds(bounds);
  const record={dataUrl:data,bounds,name:$('pdfName').textContent,opacity:.82,savedAt:new Date().toISOString()};
  const f=activeFarm();f.pdf={bounds,name:record.name,opacity:record.opacity,savedAt:record.savedAt};saveFarms();
  try{await savePdfForFarm(record);$('overlayStatus').textContent='PDF aplicado e salvo nesta fazenda.';}
