@@ -296,7 +296,7 @@ body{padding-top:var(--gpsf-header-height,105px)!important}
 </div></section>
 <div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
-<section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p>
+<section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button><button id="shareGpsLocation" class="secondary">Compartilhar localização</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p>
 <div class="module-box" id="survivalModuleSection"><h3>🛟 Módulo de sobrevivência</h3>
 <p class="small">Salve onde o módulo ficou estacionado e trace o caminho a partir da sua posição atual.</p>
 <div class="actions"><button id="saveModuleLocation">Salvar localização atual do módulo</button><button id="shareModuleLocation" class="secondary">Compartilhar coordenadas</button><button id="pickModuleOnMap" class="secondary">Marcar módulo no mapa</button><button id="routeToModule" class="secondary">Traçar rota até o módulo</button><button id="clearModuleRoute" class="secondary">Limpar rota</button></div>
@@ -703,6 +703,34 @@ function startGpsTracking(showPermissionHint=true){
 $('startGps').onclick=()=>startGpsTracking(true);
 $('stopGps').onclick=()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsStatus').textContent='GPS pausado';};
 $('centerGps').onclick=()=>{if(currentPosition&&map)map.setView([currentPosition.lat,currentPosition.lon],17);else alert('Ative o GPS e aguarde a posição.');};
+
+$('shareGpsLocation').onclick=async()=>{
+ if(!currentPosition){
+  alert('Ative o GPS e aguarde a posição atual antes de compartilhar.');
+  startGpsTracking(true);
+  return;
+ }
+ const lat=currentPosition.lat,lon=currentPosition.lon,accuracy=currentPosition.accuracy;
+ const mapsUrl='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon);
+ const message='Minha localização GPS\nLatitude: '+lat.toFixed(6)+'\nLongitude: '+lon.toFixed(6)+'\nPrecisão: '+Math.round(accuracy)+' m\nGoogle Maps: '+mapsUrl;
+ try{
+  if(navigator.share){
+   await navigator.share({title:'Minha localização - GPS Florestal',text:message,url:mapsUrl});
+  }else if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(message);
+   alert('Coordenadas e link do Google Maps copiados. Agora você pode colar na conversa.');
+  }else{
+   const area=document.createElement('textarea');
+   area.value=message;area.setAttribute('readonly','');
+   area.style.position='fixed';area.style.opacity='0';
+   document.body.appendChild(area);area.select();
+   const copied=document.execCommand('copy');area.remove();
+   alert(copied?'Coordenadas e link copiados. Agora você pode colar na conversa.':'Não foi possível compartilhar automaticamente neste navegador.');
+  }
+ }catch(error){
+  if(error&&error.name!=='AbortError')alert('Não foi possível abrir o compartilhamento. Tente novamente.');
+ }
+};
 function centerMapOnGps(){
  const btn=$('gpsFloatBtn');
  if(currentPosition&&map){map.setView([currentPosition.lat,currentPosition.lon],17,{animate:true});if(gpsMarker&&gpsMarker.getPopup())gpsMarker.openPopup();$('mapStatus').textContent='Mapa centralizado na sua posição GPS.';return;}
