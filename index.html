@@ -250,6 +250,23 @@ async function dbGet(key){const db=await openDb();return new Promise((res,rej)=>
 async function dbPut(key,val){const db=await openDb();return new Promise((res,rej)=>{const tx=db.transaction('saved-overlay','readwrite');tx.objectStore('saved-overlay').put(val,key);tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>{db.close();rej(tx.error)}})}
 async function dbDelete(key){const db=await openDb();return new Promise((res,rej)=>{const tx=db.transaction('saved-overlay','readwrite');tx.objectStore('saved-overlay').delete(key);tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>{db.close();rej(tx.error)}})}
 async function savePdfForFarm(record){await dbPut('farm-'+activeId,record)}
+function fitPdfBoundsStable(bounds){
+ if(!map||!bounds)return;
+ // O Leaflet pode calcular o enquadramento antes de o navegador terminar
+ // de redimensionar o mapa (principalmente no Android). Recalcula após o layout.
+ const fit=()=>{
+  if(!map)return;
+  map.invalidateSize(true);
+  map.stop();
+  map.fitBounds(bounds,{paddingTopLeft:[20,20],paddingBottomRight:[20,20],animate:false});
+ };
+ requestAnimationFrame(()=>{
+  fit();
+  requestAnimationFrame(fit);
+  setTimeout(fit,180);
+ });
+}
+
 async function restoreFarmPdf(){
  if(!map)return;const f=activeFarm();if(pdfOverlay){map.removeLayer(pdfOverlay);pdfOverlay=null;}if(!f)return;
  try{
@@ -260,7 +277,7 @@ async function restoreFarmPdf(){
   if(!f.pdf){f.pdf={bounds:p.bounds,name:p.name,opacity:p.opacity,savedAt:p.savedAt};saveFarms();}
   if(!await dbGet('farm-'+f.id))await dbPut('farm-'+f.id,p);
   pdfOverlay=L.imageOverlay(p.dataUrl,p.bounds,{opacity:p.opacity||.82,interactive:true}).addTo(map);
-  map.fitBounds(p.bounds,{padding:[8,8]});$('pdfName').textContent=p.name||'PDF salvo para esta fazenda';$('overlayStatus').textContent='PDF desta fazenda restaurado.';
+  fitPdfBoundsStable(p.bounds);$('pdfName').textContent=p.name||'PDF salvo para esta fazenda';$('overlayStatus').textContent='PDF desta fazenda restaurado e enquadrado.';
  }catch(e){$('overlayStatus').textContent='Não foi possível restaurar o PDF: '+e.message;}
 }
 
@@ -546,7 +563,7 @@ async function applyPdf(){
  if(!map)return alert('O mapa ainda não foi iniciado.');
  const bounds=[[s,w],[n,e]],data=pdfCanvas.toDataURL('image/png');
  const nextOverlay=L.imageOverlay(data,bounds,{opacity:.82,interactive:true}).addTo(map);
- if(pdfOverlay)map.removeLayer(pdfOverlay);pdfOverlay=nextOverlay;map.fitBounds(bounds);
+ if(pdfOverlay)map.removeLayer(pdfOverlay);pdfOverlay=nextOverlay;fitPdfBoundsStable(bounds);
  const record={dataUrl:data,bounds,name:$('pdfName').textContent,opacity:.82,savedAt:new Date().toISOString()};
  const f=activeFarm();f.pdf={bounds,name:record.name,opacity:record.opacity,savedAt:record.savedAt};saveFarms();
  try{await savePdfForFarm(record);$('overlayStatus').textContent='PDF aplicado e salvo nesta fazenda.';}
