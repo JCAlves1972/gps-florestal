@@ -173,6 +173,15 @@ main{padding:8px;gap:9px}
 #pointsSection { display: none !important; }
 </style>
 
+
+<style>
+/* Navegação aberta pelo botão do mapa, não pelo menu lateral. */
+#navCard { display: none; }
+body.gpsf-nav-panel-open #navCard { display: block; }
+#navToggleBtn { background:#24583d!important; color:#fff!important; }
+#navCard { margin: 8px; }
+</style>
+
 </head>
 <body>
 <header id="appHeader">
@@ -184,7 +193,6 @@ main{padding:8px;gap:9px}
   <div class="menu-head"><strong>GPS Florestal</strong><button id="menuClose" class="menu-close" type="button" aria-label="Fechar menu">×</button></div>
   <nav class="menu-links">
     <a href="#mapSection"><span>🗺️</span> Mapa principal</a>
-    <a href="#navCard"><span>🧭</span> Navegação</a>
     <a href="#farmsSection"><span>🌲</span> Fazendas e mapas</a>
     <a href="#gpsSection"><span>📍</span> GPS e posição</a>
     <a href="#survivalModuleGuide"><span>🛟</span> Módulo de sobrevivência</a>
@@ -196,7 +204,7 @@ main{padding:8px;gap:9px}
   <p class="menu-note">O mapa continua sendo a tela principal. Use dois dedos para girar o mapa; o controle de bússola retorna ao norte. Escolha uma ferramenta pelo menu.</p>
 </aside>
 <main>
-<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="mapPdfBtn" type="button">Escolher PDF</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
+<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="mapPdfBtn" type="button">Escolher PDF</button><button id="navToggleBtn" type="button" aria-expanded="false">🧭 Navegação</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
 <div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p><div id="pdfUtilityPanel" class="card hidden">
   <h2>Ajustar mapa PDF</h2>
   <input id="mapFile" type="file" accept=".pdf,application/pdf" hidden>
@@ -595,6 +603,49 @@ window.addEventListener('load',()=>{setTimeout(()=>startGpsTracking(true),500);}
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 </script>
 <script src="./navegacao-florestal.js"></script>
+
+<script>
+(function(){
+  const button = document.getElementById('navToggleBtn');
+  if (!button) return;
+
+  function panel(){ return document.getElementById('navCard'); }
+  function setOpen(open){
+    document.body.classList.toggle('gpsf-nav-panel-open', open);
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    button.textContent = open ? '✕ Fechar navegação' : '🧭 Navegação';
+    const card = panel();
+    if (open && card) {
+      card.scrollIntoView({behavior:'smooth', block:'start'});
+    } else if (!open) {
+      const mapSection = document.getElementById('mapSection');
+      if (mapSection) mapSection.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  }
+
+  button.addEventListener('click', function(){
+    const open = !document.body.classList.contains('gpsf-nav-panel-open');
+    if (open && !panel()) {
+      button.textContent = 'Carregando navegação…';
+      let attempts = 0;
+      const wait = setInterval(function(){
+        attempts++;
+        if (panel()) {
+          clearInterval(wait);
+          setOpen(true);
+        } else if (attempts >= 20) {
+          clearInterval(wait);
+          button.textContent = '🧭 Navegação';
+          alert('A navegação ainda não ficou pronta. Verifique se o mapa terminou de carregar e tente novamente.');
+        }
+      }, 250);
+      return;
+    }
+    setOpen(open);
+  });
+})();
+</script>
+
 
 <script>
 (function(){
