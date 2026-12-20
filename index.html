@@ -181,7 +181,6 @@ main{padding:8px;gap:9px}
     <a href="#farmsSection"><span>🌲</span> Fazendas e mapas</a>
     <a href="#gpsSection"><span>📍</span> GPS e posição</a>
     <a href="#survivalModuleGuide"><span>🛟</span> Módulo de sobrevivência</a>
-    <a href="#pdfSection"><span>📄</span> Mapas PDF / GeoPDF</a>
     <a href="#inventorySection"><span>🌳</span> Inventário florestal</a>
     <a href="#measureSection"><span>📐</span> Medição de talhões</a>
     <a href="#pointsSection"><span>📌</span> Pontos de campo</a>
@@ -192,7 +191,16 @@ main{padding:8px;gap:9px}
 </aside>
 <main>
 <section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="mapPdfBtn" type="button">Escolher PDF</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
-<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
+<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p><div id="pdfUtilityPanel" class="card hidden">
+  <h2>Ajustar mapa PDF</h2>
+  <input id="mapFile" type="file" accept=".pdf,application/pdf" hidden>
+  <p id="pdfName" class="small">Nenhum PDF selecionado.</p>
+  <p id="overlayStatus" class="small">O PDF será aplicado automaticamente quando tiver georreferenciamento.</p>
+  <details id="manualLimits" open><summary>Coordenadas do PDF (necessárias para PDF sem georreferenciamento)</summary>
+    <div class="grid4"><label>Latitude sul<input id="south" type="number" step="any"></label><label>Longitude oeste<input id="west" type="number" step="any"></label><label>Latitude norte<input id="north" type="number" step="any"></label><label>Longitude leste<input id="east" type="number" step="any"></label></div>
+  </details>
+  <div class="actions"><button id="overlayPdf">Aplicar / enquadrar PDF</button><button id="removePdf" class="secondary">Remover PDF</button></div>
+</div></section>
 <div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
 <section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p>
@@ -201,7 +209,7 @@ main{padding:8px;gap:9px}
 <div class="actions"><button id="saveModuleLocation">Salvar localização atual do módulo</button><button id="pickModuleOnMap" class="secondary">Marcar módulo no mapa</button><button id="routeToModule" class="secondary">Traçar rota até o módulo</button><button id="clearModuleRoute" class="secondary">Limpar rota</button></div>
 <p id="moduleStatus" class="small">Nenhuma localização do módulo salva nesta fazenda.</p><p id="routeStatus" class="small"></p></div></section>
 
-<section class="card" id="pdfSection"><h2>Sobrepor mapa PDF / GeoPDF</h2><label>Selecionar PDF<input id="mapFile" type="file" accept=".pdf,application/pdf"></label><p id="pdfName" class="small">Nenhum PDF selecionado.</p><details id="manualLimits"><summary>Configuração manual de coordenadas (se necessário)</summary><div class="grid4"><label>Latitude sul<input id="south" type="number" step="any"></label><label>Longitude oeste<input id="west" type="number" step="any"></label><label>Latitude norte<input id="north" type="number" step="any"></label><label>Longitude leste<input id="east" type="number" step="any"></label></div></details><div class="actions"><button id="overlayPdf">Aplicar / enquadrar PDF</button><button id="removePdf" class="secondary">Remover PDF</button></div><p id="overlayStatus" class="small">O PDF é processado no aparelho. O mapa salvo só é removido quando você solicitar. Para abrir um PDF novo sem internet, a biblioteca precisa ter sido carregada anteriormente.</p></section>
+
 <section class="card" id="inventorySection"><h2>Inventário da fazenda ativa</h2><p class="hint">Cálculo-base: VMI × fustes/ha = m³/ha. Volume estimado = área × m³/ha. A altura média fica registrada no inventário e na medição.</p><label>Talhão<select id="inventorySelect"><option value="">Selecione um talhão</option></select></label><div class="grid2"><label>Número do talhão<input id="invName" placeholder="Ex.: 001-01"></label><label>Área do inventário (ha)<input id="invArea" type="number" min="0" step="any"></label><label>VMI (m³/árvore)<input id="invVmi" type="number" min="0" step="any"></label><label>Fustes por hectare<input id="invStems" type="number" min="0" step="any"></label><label>Altura média (m)<input id="invHeight" type="number" min="0" step="any"></label><label>Volume total do inventário (m³)<input id="invVolume" type="number" min="0" step="any"></label></div><div class="grid2"><div class="result"><span>Rendimento calculado</span><strong id="invYield">— m³/ha</strong></div><div class="result"><span>Volume calculado</span><strong id="invCalcVolume">— m³</strong></div></div><div class="actions"><button id="saveInventory">Salvar / atualizar talhão</button><button id="clearInventory" class="secondary">Limpar campos</button></div><h3>Talhões cadastrados <span id="invCount" class="small">(0)</span></h3><div id="inventoryList"><p class="muted">Nenhum talhão cadastrado.</p></div></section>
 <section class="card" id="measureSection"><h2>Medição de área do talhão</h2><p class="hint">Marque no mapa os vértices do contorno ou adicione sua posição GPS. São necessários pelo menos 3 pontos.</p><label>Nome / número do talhão medido<input id="areaName" placeholder="Ex.: 001-01"></label><div class="actions"><button id="startMeasure">Começar a marcar no mapa</button><button id="addGpsVertex" class="secondary">Adicionar posição GPS</button></div><div class="actions"><button id="undoVertex" class="secondary">Desfazer vértice</button><button id="clearVertices" class="secondary">Limpar vértices</button></div><p id="measureStatus" class="small">Medição desligada.</p><div class="grid2"><div class="result"><span>Vértices</span><strong id="vertexCount">0</strong></div><div class="result"><span>Área medida</span><strong id="areaHaResult">0,000 ha</strong></div></div><label>Talhão do inventário para calcular o volume<select id="measureInventory"><option value="">Usar rendimento manual</option></select></label><label>Rendimento manual (m³/ha), se não usar inventário<input id="yieldM3Ha" type="number" min="0" step="any" placeholder="Opcional"></label><div class="grid2"><div class="result"><span>Volume estimado da área</span><strong id="totalM3Result">— m³</strong></div><div class="result"><span>Rendimento aplicado</span><strong id="yieldResult">— m³/ha</strong></div></div><div class="actions"><button id="saveArea">Salvar medição</button><button id="exportAreas" class="secondary">Exportar medições</button></div><h3>Medições salvas <span id="areaCount" class="small">(0)</span></h3><div id="areasList"><p class="muted">Nenhuma medição salva.</p></div></section>
 <section class="card" id="pointsSection"><h2>Registrar ponto de campo</h2><label>Nome do ponto<input id="pointName" placeholder="Ex.: entrada do talhão"></label><label>Tipo<select id="pointType"><option>Talhão</option><option>Estrada</option><option>Acesso</option><option>Obstáculo</option><option>Máquina</option><option>Ocorrência</option><option>Outro</option></select></label><label>Observações<textarea id="pointNotes" rows="2"></textarea></label><button id="savePoint">Salvar ponto com GPS</button><h3>Pontos salvos <span id="pointCount" class="small">(0)</span></h3><div id="pointsList"><p class="muted">Nenhum ponto registrado.</p></div></section>
@@ -539,10 +547,8 @@ function geoPdf(bytes){
 // Atalho no mapa para escolher um PDF. O processamento existente aplica e enquadra GeoPDF automaticamente.
 $('mapPdfBtn').onclick=()=>{const picker=$('mapFile');picker.value='';picker.click();};
 function revealPdfGuideForManualGeoreference(){
- const tools=$('toolsPanel'),guide=$('pdfSection');
- if(tools&&guide){tools.classList.add('open');tools.querySelectorAll(':scope > .card').forEach(card=>card.classList.remove('active-guide'));guide.classList.add('active-guide');}
- $('manualLimits').open=true;
- guide?.scrollIntoView({behavior:'smooth',block:'start'});
+ const panel=$('pdfUtilityPanel');
+ if(panel){panel.classList.remove('hidden');$('manualLimits').open=true;panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
 }
 $('mapFile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;if(pdfObjectUrl)URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=URL.createObjectURL(file);$('pdfName').textContent=file.name;$('overlayStatus').textContent='Lendo PDF e procurando coordenadas…';
@@ -552,7 +558,7 @@ $('mapFile').onchange=async e=>{
   const bytes=await file.arrayBuffer(),geo=geoPdf(bytes),pdf=await pdfjsLib.getDocument({data:bytes}).promise,page=await pdf.getPage(1),vp=page.getViewport({scale:2}),canvas=document.createElement('canvas');
   canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;pdfCanvas=canvas;
   if(geo&&geo.bbox){const [x0,y0,x1,y1]=geo.bbox,p1=vp.convertToViewportPoint(x0,y1),p2=vp.convertToViewportPoint(x1,y0),left=Math.max(0,Math.min(p1[0],p2[0])),top=Math.max(0,Math.min(p1[1],p2[1])),right=Math.min(canvas.width,Math.max(p1[0],p2[0])),bottom=Math.min(canvas.height,Math.max(p1[1],p2[1])),cw=right-left,ch=bottom-top;if(cw>0&&ch>0){const cropped=document.createElement('canvas');cropped.width=Math.round(cw);cropped.height=Math.round(ch);cropped.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,cropped.width,cropped.height);pdfCanvas=cropped;}}
-  if(geo){$('south').value=geo.south;$('north').value=geo.north;$('west').value=geo.west;$('east').value=geo.east;$('manualLimits').open=false;$('overlayStatus').textContent='Coordenadas GeoPDF encontradas. Aplicando…';await applyPdf();}
+  if(geo){$('south').value=geo.south;$('north').value=geo.north;$('west').value=geo.west;$('east').value=geo.east;$('manualLimits').open=false;$('pdfUtilityPanel').classList.add('hidden');$('overlayStatus').textContent='Coordenadas GeoPDF encontradas. Aplicando…';await applyPdf();}
   else{$('manualLimits').open=true;$('overlayStatus').textContent='Este PDF não contém georreferenciamento automático. Informe os limites para posicioná-lo.';revealPdfGuideForManualGeoreference();}
  }catch(err){$('overlayStatus').textContent='Erro ao ler PDF: '+err.message;}
 };
@@ -566,7 +572,7 @@ async function applyPdf(){
  if(pdfOverlay)map.removeLayer(pdfOverlay);pdfOverlay=nextOverlay;fitPdfBoundsStable(bounds);
  const record={dataUrl:data,bounds,name:$('pdfName').textContent,opacity:.82,savedAt:new Date().toISOString()};
  const f=activeFarm();f.pdf={bounds,name:record.name,opacity:record.opacity,savedAt:record.savedAt};saveFarms();
- try{await savePdfForFarm(record);$('overlayStatus').textContent='PDF aplicado e salvo nesta fazenda.';}
+ try{await savePdfForFarm(record);$('overlayStatus').textContent='PDF aplicado e salvo nesta fazenda.';$('pdfUtilityPanel').classList.add('hidden');}
  catch(err){$('overlayStatus').textContent='PDF aplicado, mas não foi possível salvar no aparelho: '+err.message;}
 }
 $('overlayPdf').onclick=applyPdf;
@@ -574,7 +580,7 @@ $('removePdf').onclick=async()=>{
  if(!confirm('Deseja realmente remover o PDF salvo desta fazenda?'))return;
  if(pdfOverlay&&map)map.removeLayer(pdfOverlay);pdfOverlay=null;activeFarm().pdf=null;saveFarms();
  try{await dbDelete('farm-'+activeId);}catch(e){}
- $('pdfName').textContent='Nenhum PDF selecionado.';$('overlayStatus').textContent='Sobreposição removida desta fazenda por sua solicitação.';
+ $('pdfName').textContent='Nenhum PDF selecionado.';$('overlayStatus').textContent='Sobreposição removida desta fazenda por sua solicitação.';$('pdfUtilityPanel').classList.add('hidden');
 };
 initFarms();refreshFarmUI();window.__GPSF_LIBS_READY.then(status=>{window.__GPSF_LIBS_STATUS=status;initMap();}).catch(()=>{window.__GPSF_LIBS_STATUS={rotate:false};initMap();});
 // Inicia o acompanhamento automaticamente ao abrir o aplicativo.
@@ -598,7 +604,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addE
     guide.className='card'; guide.id='survivalModuleGuide';
     const heading=document.createElement('h2'); heading.textContent='Módulo de sobrevivência';
     guide.appendChild(heading); guide.appendChild(moduleBox);
-    tools.insertBefore(guide, document.getElementById('pdfSection'));
+    tools.insertBefore(guide, document.getElementById('inventorySection'));
   }
 
   function openMenu(){
