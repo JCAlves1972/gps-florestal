@@ -194,6 +194,56 @@ main{padding:8px;gap:9px}
 #inventorySection .grid2{align-items:start}
 </style>
 
+
+<style id="gpsf-persistent-map-style">
+/* Mapa-base fixo abaixo do cabeçalho enquanto as ferramentas são consultadas. */
+#appHeader{
+  position:sticky!important;
+  top:0!important;
+  z-index:2100!important;
+}
+#mapSection{
+  position:sticky!important;
+  top:var(--gpsf-header-height,64px)!important;
+  z-index:1800!important;
+  align-self:start;
+  max-height:calc(100dvh - var(--gpsf-header-height,64px) - 78px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  background:#fff;
+  box-shadow:0 5px 16px #102b1b20;
+}
+#mapSection .layerbar{
+  position:sticky;
+  top:0;
+  z-index:8;
+  background:#fff;
+  padding:4px 0;
+}
+#mapSection #map{
+  height:clamp(220px,32vh,340px)!important;
+  min-height:220px!important;
+  max-height:340px!important;
+}
+@media(min-width:700px){
+  #mapSection #map{
+    height:clamp(280px,38vh,430px)!important;
+    min-height:280px!important;
+    max-height:430px!important;
+  }
+}
+#map.map-fullscreen{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:none!important;
+  z-index:3000!important;
+}
+</style>
+
 </head>
 <body>
 <header id="appHeader">
