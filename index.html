@@ -257,6 +257,7 @@ body.guide-open #toolsPanel > .card.active-guide .module-box{display:block!impor
     <a href="#mapSection"><span>🗺️</span> Mapa principal</a>
     <a href="#farmsSection"><span>🌲</span> Fazendas e mapas</a>
     <a href="#gpsSection"><span>📍</span> GPS e posição</a>
+    <a href="#shareInstall" data-action="share-install"><span>📲</span> Instalar em outro celular</a>
     <a href="#inventorySection"><span>🌳</span> Inventário florestal</a>
     <a href="#measureSection"><span>📐</span> Medição de talhões</a>
     <a href="#backupSection"><span>💾</span> Backup e restauração</a>
@@ -855,7 +856,26 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addE
   closeBtn.addEventListener('click',closeMenu);
   shade.addEventListener('click',closeMenu);
 
-  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{
+  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',async e=>{
+    if(a.dataset.action==='share-install'){
+      e.preventDefault();
+      const installUrl='https://jcalves1972.github.io/gps-florestal/';
+      const shareText='GPS Florestal — abra este endereço no Chrome do outro celular e escolha “Instalar app” ou “Adicionar à tela inicial”: '+installUrl;
+      closeMenu();
+      try{
+        if(navigator.share){
+          await navigator.share({title:'Instalar GPS Florestal',text:shareText,url:installUrl});
+        }else if(navigator.clipboard&&window.isSecureContext){
+          await navigator.clipboard.writeText(installUrl);
+          alert('Link de instalação copiado. Envie o link para o outro celular.');
+        }else{
+          window.prompt('Copie este link e envie para o outro celular:',installUrl);
+        }
+      }catch(err){
+        if(!err||err.name!=='AbortError')alert('Não foi possível compartilhar. Tente novamente.');
+      }
+      return;
+    }
     const selector=a.getAttribute('href');
     const target=selector && document.querySelector(selector);
     if(!target){e.preventDefault();return;}
