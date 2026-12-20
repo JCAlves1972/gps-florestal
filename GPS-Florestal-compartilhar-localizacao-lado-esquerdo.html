@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173d2b">
+<meta name="description" content="GPS Florestal: mapas, inventário, medições e pontos de campo.">
+<link rel="manifest" href="manifest.json">
+<title>GPS Florestal</title>
+<meta name="gpsf-version" content="21">
+<script>
+/* Bibliotecas independentes: o mapa não espera pelo PDF.js nem pelo controle de rotação. */
+window.__GPSF_PDF_WORKER_SRC = '';
+window.__GPSF_LIBS_READY = (async function(){
+  const cssSources = [
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
+    'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+  ];
+  const leafletSources = [
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  ];
+  const rotateSources = [
+    'https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js',
+    'https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js'
+  ];
+  const pdfSources = [
+    {src:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',worker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'},
+    {src:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',worker:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'},
+    {src:'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',worker:'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'}
+  ];
+  function loadCss(list){
+    return new Promise(resolve=>{
+      let i=0, finished=false;
+      function next(){
+        if(i>=list.length){if(!finished){finished=true;resolve(false);}return;}
+        const link=document.createElement('link');link.rel='stylesheet';link.href=list[i++];
+        let settled=false;
+        const timer=setTimeout(()=>{if(settled)return;settled=true;link.remove();next();},7000);
+        link.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(!finished){finished=true;resolve(true);}};
+        link.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);link.remove();next();};
+        document.head.appendChild(link);
+      }
+      next();
+    });
+  }
+  function loadScript(list,getUrl){
+    return new Promise(resolve=>{
+      let i=0, finished=false;
+      function next(){
+        if(i>=list.length){if(!finished){finished=true;resolve('');}return;}
+        const item=list[i++],src=getUrl?getUrl(item):item;
+        const script=document.createElement('script');script.src=src;script.async=true;
+        let settled=false;
+        const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();next();},7000);
+        script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(!finished){finished=true;resolve(item);}};
+        script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();next();};
+        document.head.appendChild(script);
+      }
+      next();
+    });
+  }
+  const cssPromise=loadCss(cssSources);
+  const leafletPromise=loadScript(leafletSources);
+  /* PDF.js carrega em paralelo e nunca bloqueia a inicialização do mapa. */
+  window.__GPSF_PDF_READY=loadScript(pdfSources,item=>item.src).then(item=>{
+    if(item){window.__GPSF_PDF_WORKER_SRC=item.worker;if(window.__GPSF_LIBS_STATUS)window.__GPSF_LIBS_STATUS.pdf=true;}
+    return !!item;
+  });
+  /* A rotação precisa estar carregada ANTES de criar o mapa.
+     Usa prazo curto e duas fontes alternativas para não deixar a tela presa. */
+  function loadRotateScript(list, timeoutMs=3500){
+    return new Promise(resolve=>{
+      let i=0, finished=false;
+      function next(){
+        if(i>=list.length){if(!finished){finished=true;resolve('');}return;}
+        const item=list[i++],script=document.createElement('script');
+        script.src=item;script.async=true;
+        let settled=false;
+        const timer=setTimeout(()=>{
+          if(settled)return;settled=true;script.remove();next();
+        },timeoutMs);
+        script.onload=()=>{
+          if(settled)return;settled=true;clearTimeout(timer);
+          if(!finished){finished=true;resolve(item);}
+        };
+        script.onerror=()=>{
+          if(settled)return;settled=true;clearTimeout(timer);script.remove();next();
+        };
+        document.head.appendChild(script);
+      }
+      next();
+    });
+  }
+  const rotatePromise=leafletPromise.then(loaded=>loaded?loadRotateScript(rotateSources):'');
+  const [cssLoaded,leafletLoaded,rotateLoaded]=await Promise.all([cssPromise,leafletPromise,rotatePromise]);
+  const status={leaflet:!!leafletLoaded,pdf:!!window.pdfjsLib,rotate:!!rotateLoaded,css:!!cssLoaded};
+  window.__GPSF_LIBS_STATUS=status;
+  return status;
+})();
+</script>
+<style>
+:root{--g:#173d2b;--g2:#24583d;--bg:#f2f5f1;--line:#d8e1d8;--txt:#17231b;--muted:#617064}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--g);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:1000}header h1{margin:0;font-size:21px}header p{margin:3px 0 0;font-size:12px}
+main{max-width:950px;margin:auto;padding:12px;display:grid;gap:12px}.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;box-shadow:0 2px 8px #193b2410}
+h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 7px}.muted,.small{color:var(--muted);font-size:12px}
+label{display:block;font-size:13px;font-weight:650;margin:8px 0}input,select,textarea{width:100%;border:1px solid #cbd7cb;border-radius:9px;padding:10px;font:inherit;background:#fff;color:var(--txt);margin-top:4px}
+button,.filebtn{border:0;border-radius:9px;padding:10px 12px;background:var(--g2);color:#fff;font-weight:650;font-size:14px;min-height:42px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.secondary,.filebtn.secondary{background:#e8eee8;color:var(--g)}button.danger{background:#9c3029}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.actions>*{flex:1}
+.grid2,.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.metric,.result{background:#f5f8f4;border-radius:9px;padding:9px}.metric span,.result span{display:block;color:var(--muted);font-size:12px}.metric strong,.result strong{font-size:15px;overflow-wrap:anywhere}
+.status{font-weight:650}#map{height:58vh;min-height:360px;border:1px solid var(--line);border-radius:9px;z-index:1;position:relative}
+.layerbar{display:flex;gap:5px;margin:8px 0}.layerbar button{flex:1;min-width:0;padding:7px 4px;font-size:12px;min-height:40px;white-space:normal;line-height:1.15}#fullscreenBtn{background:#173d2b!important;color:#fff!important;border:2px solid #173d2b!important;min-height:40px!important}#mapPdfBtn{background:#24583d!important;color:#fff!important}
+
+.map-exit-fullscreen{position:absolute;top:10px;right:10px;z-index:10000;background:#173d2b;color:#fff;border:2px solid #fff;box-shadow:0 2px 8px #0004;padding:9px 12px;min-height:42px;border-radius:10px}
+#map.map-fullscreen .map-exit-fullscreen{display:inline-flex!important}
+/* Botão flutuante de retorno à posição GPS: permanece sobre o mapa, inclusive em tela inteira. */
+#gpsFloatBtn{position:absolute;right:14px;bottom:18px;z-index:1200;width:54px;height:54px;min-height:54px;padding:0;border:3px solid #fff;border-radius:50%;background:#087cff;color:#fff;box-shadow:0 2px 10px #0006;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+#gpsFloatBtn:active{transform:scale(.94);background:#075fc0}
+#gpsFloatBtn:focus-visible{outline:3px solid #ffcf33;outline-offset:3px}
+#map.map-fullscreen #gpsFloatBtn{position:fixed;right:18px;bottom:max(22px,env(safe-area-inset-bottom));z-index:12000}
+
+#map.map-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;z-index:3000!important;border:0!important;border-radius:0!important;background:#f2f5f1}
+.leaflet-control-fullscreen a{width:auto!important;min-width:42px;padding:0 10px!important;font-size:13px!important;font-weight:700!important;color:#173d2b!important;background:#fff!important}
+.layerbar .active{outline:3px solid #a9c7ae}.item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0}
+.hint{background:#eef6ee;border-radius:9px;padding:10px;font-size:13px}.hidden{display:none!important}.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+footer{text-align:center;padding:8px 15px 20px;color:var(--muted);font-size:12px}
+@media(min-width:700px){main{padding:18px}.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Versão 13: mapa inicial; ferramentas recolhidas até abrir o menu. */
+#appHeader{display:flex;align-items:center;gap:12px;min-height:64px;padding:9px 13px;z-index:1100}
+#appHeader .brand{min-width:0}#appHeader h1{font-size:20px;line-height:1.15}#appHeader p{font-size:11px;line-height:1.25}
+.menu-toggle{flex:0 0 42px;width:42px;min-height:42px;padding:0;border:1px solid #ffffff55;background:#24583d;color:#fff;font-size:22px;border-radius:10px}
+.menu-shade{position:fixed;inset:0;background:#07130dcc;z-index:4000}
+.app-menu{position:fixed;z-index:4001;top:0;bottom:0;left:0;width:min(84vw,340px);background:#fff;color:var(--txt);box-shadow:8px 0 28px #0003;transform:translateX(-105%);transition:transform .22s ease;overflow-y:auto;padding:0 0 18px;visibility:hidden}
+.app-menu.open{transform:translateX(0);visibility:visible}
+.menu-head{height:62px;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:18px}
+.menu-close{width:38px;min-height:38px;padding:0;background:#ffffff20;color:#fff;font-size:26px}
+.menu-links{display:grid;padding:9px 10px;gap:4px}
+.menu-links a{display:flex;align-items:center;gap:12px;min-height:47px;padding:10px 12px;border-radius:9px;text-decoration:none;color:#1d3527;font-weight:650;border-bottom:1px solid #edf1ed}
+.menu-links a:active,.menu-links a:focus{background:#e8f0e8;outline:2px solid #a9c7ae}
+.menu-links a span{width:25px;text-align:center;font-size:18px}
+.menu-note{margin:5px 16px 15px;padding:10px;background:#eef6ee;border-radius:9px;color:#52665a;font-size:12px;line-height:1.4}
+
+
+
+
+
+
+.module-box{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.module-box h3{margin:0 0 6px}.module-box .actions{margin-top:8px}
+#toolsPanel{display:none}
+#toolsPanel.open{display:block}
+#toolsPanel.open > .card{display:none}
+#toolsPanel.open > .card.active-guide{display:block}
+#toolsPanel.open > .card.active-guide .module-box{display:block}
+main{padding:8px;gap:9px}
+#mapSection{order:-1;padding:10px}
+#mapSection h2{margin-bottom:7px}
+#map{height:calc(100vh - 205px);height:calc(100dvh - 205px);min-height:390px;max-height:720px}
+#mapStatus{margin:6px 2px 0;font-size:11px}
+.layerbar{margin:6px 0;gap:5px}.layerbar button{min-height:40px;padding:6px 3px;font-size:11px}
+@media(max-width:420px){#appHeader{min-height:58px;padding:7px 10px}#appHeader h1{font-size:18px}#appHeader p{font-size:10px}#map{height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:360px}main{padding:7px;gap:8px}}
+@media(min-width:700px){#map{height:min(70vh,720px)}}
+
+</style>
+
+<style>
+/* Guia de pontos de campo desativada a pedido do usuário.
+   Mantém a estrutura interna para preservar compatibilidade com dados/backup. */
+#pointsSection { display: none !important; }
+</style>
+
+
+
+<style>
+#appHeader{display:grid!important;grid-template-columns:44px minmax(0,1fr) 48px;align-items:center;gap:8px}
+#appHeader .brand{min-width:0;text-align:center;justify-self:center;width:100%}
+#appHeader .brand h1{margin:0;text-align:center}
+#appHeader .brand p{text-align:center;margin:2px 0 0}
+#moduleFlorestalBtn{width:46px;height:46px;min-height:46px;padding:2px;border:2px solid #fff;border-radius:12px;background:#064b20;box-shadow:0 2px 8px #0005;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#moduleFlorestalBtn img{display:block;width:100%;height:100%;object-fit:contain;border-radius:8px}
+#moduleFlorestalBtn:active{transform:scale(.95)}
+#moduleFlorestalBtn:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}
+</style>
+
+
+<style>
+#inventorySection .inventory-volume-field{grid-column:1/-1}
+#inventorySection #invVolume{font-weight:700;background:#edf4ef;color:#174b35}
+#inventorySection #inventorySelect{display:none!important}
+#inventorySection .grid2{align-items:start}
+</style>
+
+
+<style id="gpsf-persistent-map-style">
+#appHeader{position:fixed!important;top:0!important;left:0!important;right:0!important;z-index:4100!important}
+body{padding-top:0!important;overflow:hidden!important}
+main{position:relative!important;width:100%!important;max-width:none!important;height:100dvh!important;height:100vh!important;margin:0!important;padding:0!important;display:block!important;overflow:hidden!important}
+#mapSection{position:fixed!important;top:var(--gpsf-header-height,105px)!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;padding:10px!important;border-radius:0!important;overflow:hidden!important;z-index:3500!important;display:flex!important;flex-direction:column!important;background:#fff!important}
+#mapSection h2{display:block!important;flex:0 0 auto!important;margin:0 0 8px!important}
+#mapSection .layerbar{flex:0 0 auto!important;display:flex!important;margin:4px 0 8px!important}
+#mapSection #map{flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;border-radius:10px!important}
+#mapStatus{flex:0 0 auto!important;margin:6px 2px 0!important}
+#gps-map-spacer,#gpsf-map-spacer{display:none!important;height:0!important}
+body.guide-open #mapSection{display:none!important}
+body.guide-open #toolsPanel{display:block!important;position:fixed!important;top:var(--gpsf-header-height,105px)!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:auto!important;margin:0!important;padding:10px!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:3600!important;background:#f3f6f2!important}
+body.guide-open #toolsPanel > .card{display:none!important}
+body.guide-open #toolsPanel > .card.active-guide{display:block!important;width:100%!important;max-width:950px!important;margin:0 auto 12px!important;box-sizing:border-box!important}
+body.guide-open #toolsPanel > .card.active-guide .module-box{display:block!important}
+#map.map-fullscreen{position:fixed!important;inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important;z-index:5000!important}
+</style>
+
+
+<style id="gpsf-map-share-style">
+#mapShareGpsBtn{
+ position:absolute;left:17px;right:auto;bottom:84px;z-index:1201;
+ width:48px;height:48px;min-height:48px;padding:0;
+ display:flex;align-items:center;justify-content:center;
+ border:3px solid #fff;border-radius:50%;
+ background:#176b45;color:#fff;box-shadow:0 2px 10px #0006;
+ font-size:23px;line-height:1;touch-action:manipulation;
+}
+#mapShareGpsBtn:active{transform:scale(.94)}
+#map.map-fullscreen #mapShareGpsBtn{
+ position:fixed;left:21px;right:auto;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 66px);
+ z-index:12001;
+}
+</style>
+
+
+<style id="gpsf-gps-share-layout">
+#gpsSection #shareGpsLocation{
+  flex:1 1 100%;
+  min-height:46px;
+  background:#e8eee8;
+  color:#173d2b;
+  border:1px solid #cbd7cb;
+  font-weight:700;
+}
+#gpsSection #shareGpsLocation::before{content:"↗";margin-right:7px;font-size:18px}
+</style>
+
+</head>
+<body>
+<header id="appHeader">
+  <button id="menuOpen" class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  <div class="brand"><h1>🌲 GPS Florestal</h1><p>GPS • mapas por fazenda • inventário • medição de talhões</p></div>
+  <button id="moduleFlorestalBtn" type="button" aria-label="Abrir Módulo Florestal: localização e navegação" title="Módulo Florestal"><img alt="" src="data:image/webp;base64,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"></button>
+</header>
+<div id="menuShade" class="menu-shade" hidden></div>
+<aside id="appMenu" class="app-menu" aria-hidden="true" aria-label="Menu principal">
+  <div class="menu-head"><strong>GPS Florestal</strong><button id="menuClose" class="menu-close" type="button" aria-label="Fechar menu">×</button></div>
+  <nav class="menu-links">
+    <a href="#mapSection"><span>🗺️</span> Mapa principal</a>
+    <a href="#farmsSection"><span>🌲</span> Fazendas e mapas</a>
+    <a href="#gpsSection"><span>📍</span> GPS e posição</a>
+    <a href="#inventorySection"><span>🌳</span> Inventário florestal</a>
+    <a href="#measureSection"><span>📐</span> Medição de talhões</a>
+    <a href="#backupSection"><span>💾</span> Backup e restauração</a>
+    <a href="#offlineSection"><span>📶</span> Uso offline</a>
+  </nav>
+  <p class="menu-note">O mapa continua sendo a tela principal. Use dois dedos para girar o mapa; o controle de bússola retorna ao norte. Escolha uma ferramenta pelo menu.</p>
+</aside>
+<main>
+<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="mapPdfBtn" type="button">Escolher PDF</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
+<div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button><button id="mapShareGpsBtn" type="button" aria-label="Compartilhar coordenadas GPS" title="Compartilhar minha localização">↗</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p><div id="pdfUtilityPanel" class="card hidden">
+  <h2>Ajustar mapa PDF</h2>
+  <input id="mapFile" type="file" accept=".pdf,application/pdf" hidden>
+  <p id="pdfName" class="small">Nenhum PDF selecionado.</p>
+  <p id="overlayStatus" class="small">O PDF será aplicado automaticamente quando tiver georreferenciamento.</p>
+  <details id="manualLimits" open><summary>Coordenadas do PDF (necessárias para PDF sem georreferenciamento)</summary>
+    <div class="grid4"><label>Latitude sul<input id="south" type="number" step="any"></label><label>Longitude oeste<input id="west" type="number" step="any"></label><label>Latitude norte<input id="north" type="number" step="any"></label><label>Longitude leste<input id="east" type="number" step="any"></label></div>
+  </details>
+  <div class="actions"><button id="overlayPdf">Aplicar / enquadrar PDF</button><button id="removePdf" class="secondary">Remover PDF</button></div>
+</div></section>
+<div id="toolsPanel" class="tools-panel">
+<section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
+<section class="card" id="gpsSection"><div class="status" id="gpsStatus">GPS aguardando ativação</div><div class="grid4"><div class="metric"><span>Latitude</span><strong id="lat">—</strong></div><div class="metric"><span>Longitude</span><strong id="lon">—</strong></div><div class="metric"><span>Precisão</span><strong id="accuracy">—</strong></div><div class="metric"><span>Atualização</span><strong id="updated">—</strong></div></div><div class="actions"><button id="startGps">Ativar GPS</button><button id="stopGps" class="secondary">Parar GPS</button><button id="centerGps" class="secondary">Centralizar em mim</button><button id="shareGpsLocation" class="secondary">Compartilhar localização</button></div><p class="small">Permita a localização no navegador. O GPS exige endereço HTTPS.</p>
+<div class="module-box" id="survivalModuleSection"><h3>🛟 Módulo de sobrevivência</h3>
+<p class="small">Salve onde o módulo ficou estacionado e trace o caminho a partir da sua posição atual.</p>
+<div class="actions"><button id="saveModuleLocation">Salvar localização atual do módulo</button><button id="shareModuleLocation" class="secondary">Compartilhar coordenadas</button><button id="pickModuleOnMap" class="secondary">Marcar módulo no mapa</button><button id="routeToModule" class="secondary">Traçar rota até o módulo</button><button id="clearModuleRoute" class="secondary">Limpar rota</button></div>
+<p id="moduleStatus" class="small">Nenhuma localização do módulo salva nesta fazenda.</p><p id="routeStatus" class="small"></p></div></section>
+
+
+<section class="card" id="inventorySection">
+<h2>Inventário da fazenda</h2>
+<p class="hint">Informe a fazenda e os dados do talhão. O volume total é calculado automaticamente.</p>
+<label>Fazenda
+<input id="invFarmName" type="text" placeholder="Digite o nome da fazenda">
+</label>
+<label>Número do talhão
+<input id="invName" type="text" placeholder="Ex.: 001-01">
+</label>
+<div class="grid2">
+<label>Área (hectares)
+<input id="invArea" type="number" min="0" step="any" placeholder="Ex.: 25,5">
+</label>
+<label>VMI médio (m³/árvore)
+<input id="invVmi" type="number" min="0" step="any" placeholder="Ex.: 0,25">
+</label>
+<label>Árvores/hectare
+<input id="invStems" type="number" min="0" step="any" placeholder="Ex.: 1.100">
+</label>
+<label>Altura média (m)
+<input id="invHeight" type="number" min="0" step="any" placeholder="Ex.: 18">
+</label>
+<label class="inventory-volume-field">Volume total (m³)
+<input id="invVolume" type="number" min="0" step="any" readonly placeholder="Calculado automaticamente">
+</label>
+</div>
+<select id="inventorySelect" aria-label="Registro de inventário selecionado" hidden><option value="">Novo talhão</option></select>
+<div class="actions">
+<button id="saveInventory">Salvar / atualizar talhão</button>
+<button id="clearInventory" class="secondary">Limpar campos</button>
+</div>
+<h3>Talhões cadastrados <span id="invCount" class="small">(0)</span></h3>
+<div id="inventoryList"><p class="muted">Nenhum talhão cadastrado.</p></div>
+<div hidden>
+<strong id="invYield">— m³/ha</strong>
+<strong id="invCalcVolume">— m³</strong>
+</div>
+</section>
+<section class="card" id="measureSection"><h2>Medição de área do talhão</h2><p class="hint">Escolha a medição automática caminhando pelo contorno com o GPS ligado ou marque os vértices manualmente no mapa.</p><label>Nome / número do talhão medido<input id="areaName" placeholder="Ex.: 001-01"></label><div class="actions"><button id="startAutoMeasure">▶ Iniciar medição automática</button><button id="stopAutoMeasure" class="secondary" disabled>■ Finalizar caminhada</button></div><p class="small">Na medição automática, caminhe devagar pelo limite do talhão. O GPS registra pontos ao longo do percurso, sem precisar tocar na tela a cada vértice.</p><div class="actions"><button id="startMeasure" class="secondary">Marcar manualmente no mapa</button><button id="addGpsVertex" class="secondary">Adicionar posição GPS</button></div><div class="actions"><button id="undoVertex" class="secondary">Desfazer último ponto</button><button id="clearVertices" class="secondary">Limpar vértices</button></div><p id="measureStatus" class="small">Medição desligada.</p><div class="grid2"><div class="result"><span>Vértices</span><strong id="vertexCount">0</strong></div><div class="result"><span>Área medida</span><strong id="areaHaResult">0,000 ha</strong></div></div><label>Talhão do inventário para calcular o volume<select id="measureInventory"><option value="">Usar rendimento manual</option></select></label><label>Rendimento manual (m³/ha), se não usar inventário<input id="yieldM3Ha" type="number" min="0" step="any" placeholder="Opcional"></label><div class="grid2"><div class="result"><span>Volume estimado da área</span><strong id="totalM3Result">— m³</strong></div><div class="result"><span>Rendimento aplicado</span><strong id="yieldResult">— m³/ha</strong></div></div><div class="actions"><button id="saveArea">Salvar medição</button><button id="exportAreas" class="secondary">Exportar medições</button></div><h3>Medições salvas <span id="areaCount" class="small">(0)</span></h3><div id="areasList"><p class="muted">Nenhuma medição salva.</p></div></section>
+<section class="card" id="pointsSection"><h2>Registrar ponto de campo</h2><label>Nome do ponto<input id="pointName" placeholder="Ex.: entrada do talhão"></label><label>Tipo<select id="pointType"><option>Talhão</option><option>Estrada</option><option>Acesso</option><option>Obstáculo</option><option>Máquina</option><option>Ocorrência</option><option>Outro</option></select></label><label>Observações<textarea id="pointNotes" rows="2"></textarea></label><button id="savePoint">Salvar ponto com GPS</button><h3>Pontos salvos <span id="pointCount" class="small">(0)</span></h3><div id="pointsList"><p class="muted">Nenhum ponto registrado.</p></div></section>
+<section class="card" id="backupSection"><h2>Backup e restauração</h2><p class="small">O backup inclui fazendas, inventários, medições e pontos. Guarde uma cópia fora do aparelho.</p><div class="actions"><button id="exportData">Exportar backup completo</button><label class="filebtn secondary">Restaurar backup<input id="importData" type="file" accept=".json,application/json"></label></div><p class="small">Os dados ficam neste navegador/aparelho. A troca de aparelho exige exportar e restaurar o backup.</p></section>
+<section class="card" id="offlineSection"><h2>Uso offline</h2><p class="small">Dados, inventários, medições e PDFs ficam no aparelho. Leaflet, PDF.js e mapas-base externos podem exigir internet para carregar pela primeira vez. O cache dos mapas depende da configuração do serviço de mapas.</p></section>
+</div>
+</main><footer>GPS Florestal • versão 21 • inicialização independente do mapa</footer>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const KEYS={farms:'gpsf-farms-v2',active:'gpsf-active-v2',points:'gps-florestal-points-v1',areas:'gps-florestal-areas-v1'};
+let farms=[],activeId='',watchId=null,currentPosition=null,map=null,streetLayer=null,satLayer=null,pointLayer=null,gpsMarker=null,accuracyCircle=null,moduleMarker=null,routeLayer=null,routeRequestId=0,pendingModulePick=false,measureMode=false,vertices=[],measureLine=null,measurePolygon=null,vertexMarkers=[],pdfCanvas=null,pdfOverlay=null,pdfObjectUrl=null;
+const seedInventory=[{name:'001-01',area:17.04,vmi:.063,stems:938,height:14.6,volume:1001.61},{name:'003-01',area:18.79,vmi:.074,stems:1138,height:17.0,volume:1590.57}];
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function read(k,def){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(def))}catch(e){return def}}
+function write(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function activeFarm(){return farms.find(f=>f.id===activeId)||farms[0]}
+function saveFarms(){write(KEYS.farms,farms);write(KEYS.active,activeId)}
+function fmt(n,d=3){return Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function num(id){const s=$(id).value.trim();return s===''?null:Number(s)}
+function initFarms(){
+ farms=read(KEYS.farms,[]);
+ if(!farms.length){farms=[{id:uid(),name:'0182 - SANTA THEREZINHA',inventory:seedInventory.map(x=>({...x,id:uid()})),areas:[],pdf:null,createdAt:new Date().toISOString()}];activeId=farms[0].id;}
+ else{activeId=read(KEYS.active,farms[0].id);if(!farms.some(f=>f.id===activeId))activeId=farms[0].id;farms.forEach(f=>{f.inventory=Array.isArray(f.inventory)?f.inventory:[];f.areas=Array.isArray(f.areas)?f.areas:[];f.pdf=f.pdf||null;});}
+ // Migra medições antigas da chave global somente para a fazenda inicial, sem apagar a origem.
+ const legacyAreas=read(KEYS.areas,[]);
+ if(legacyAreas.length && farms[0] && !farms[0].areas.length){farms[0].areas=legacyAreas.map(a=>({...a}));}
+ saveFarms();
+}
+function getPoints(){return read(KEYS.points,[])}
+function farmPoints(){return getPoints().filter(p=>p.farmId===activeId || (!p.farmId && activeId===farms[0]?.id))}
+function setPoints(p){write(KEYS.points,p);renderPoints()}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function refreshFarmUI(){
+ const s=$('farmSelect');s.innerHTML='';
+ farms.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.name;s.appendChild(o)});
+ s.value=activeId;renderInventory();renderAreas();renderPoints();renderModuleDestination();restoreFarmPdf();
+}
+$('farmSelect').onchange=()=>{activeId=$('farmSelect').value;saveFarms();vertices=[];measureMode=false;$('startMeasure').textContent='Começar a marcar no mapa';drawMeasure();refreshFarmUI();$('mapStatus').textContent='Fazenda ativa: '+activeFarm().name};
+$('newFarm').onclick=()=>{const name=prompt('Nome da nova fazenda / mapa:');if(!name||!name.trim())return;const f={id:uid(),name:name.trim(),inventory:[],areas:[],pdf:null,createdAt:new Date().toISOString()};farms.push(f);activeId=f.id;saveFarms();refreshFarmUI()};
+$('renameFarm').onclick=()=>{const f=activeFarm(),name=prompt('Novo nome da fazenda:',f.name);if(name&&name.trim()){f.name=name.trim();saveFarms();refreshFarmUI()}};
+$('deleteFarm').onclick=()=>{if(farms.length<2)return alert('É necessário manter pelo menos uma fazenda.');const f=activeFarm();if(!confirm('Excluir a fazenda '+f.name+' e seus inventários, medições, pontos e PDF salvos?'))return;farms=farms.filter(x=>x.id!==f.id);activeId=farms[0].id;setPoints(getPoints().filter(p=>p.farmId!==f.id));saveFarms();refreshFarmUI()};
+function openDb(){return new Promise((res,rej)=>{const r=indexedDB.open('gps-florestal-pdf-db',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('saved-overlay'))r.result.createObjectStore('saved-overlay')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function dbGet(key){const db=await openDb();return new Promise((res,rej)=>{const tx=db.transaction('saved-overlay','readonly'),r=tx.objectStore('saved-overlay').get(key);r.onsuccess=()=>{db.close();res(r.result)};r.onerror=()=>{db.close();rej(r.error)}})}
+async function dbPut(key,val){const db=await openDb();return new Promise((res,rej)=>{const tx=db.transaction('saved-overlay','readwrite');tx.objectStore('saved-overlay').put(val,key);tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>{db.close();rej(tx.error)}})}
+async function dbDelete(key){const db=await openDb();return new Promise((res,rej)=>{const tx=db.transaction('saved-overlay','readwrite');tx.objectStore('saved-overlay').delete(key);tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>{db.close();rej(tx.error)}})}
+async function savePdfForFarm(record){await dbPut('farm-'+activeId,record)}
+function fitPdfBoundsStable(bounds){
+ if(!map||!bounds)return;
+ // O Leaflet pode calcular o enquadramento antes de o navegador terminar
+ // de redimensionar o mapa (principalmente no Android). Recalcula após o layout.
+ const fit=()=>{
+  if(!map)return;
+  map.invalidateSize(true);
+  map.stop();
+  map.fitBounds(bounds,{paddingTopLeft:[20,20],paddingBottomRight:[20,20],animate:false});
+ };
+ requestAnimationFrame(()=>{
+  fit();
+  requestAnimationFrame(fit);
+  setTimeout(fit,180);
+ });
+}
+
+async function restoreFarmPdf(){
+ if(!map)return;const f=activeFarm();if(pdfOverlay){map.removeLayer(pdfOverlay);pdfOverlay=null;}if(!f)return;
+ try{
+  let p=await dbGet('farm-'+f.id);
+  // Compatibilidade com PDF salvo por versões antigas.
+  if(!p && f.id===farms[0].id)p=await dbGet('current');
+  if(!p || !p.dataUrl || !p.bounds)return;
+  if(!f.pdf){f.pdf={bounds:p.bounds,name:p.name,opacity:p.opacity,savedAt:p.savedAt};saveFarms();}
+  if(!await dbGet('farm-'+f.id))await dbPut('farm-'+f.id,p);
+  pdfOverlay=L.imageOverlay(p.dataUrl,p.bounds,{opacity:p.opacity||.82,interactive:true}).addTo(map);
+  fitPdfBoundsStable(p.bounds);$('pdfName').textContent=p.name||'PDF salvo para esta fazenda';$('overlayStatus').textContent='PDF desta fazenda restaurado e enquadrado.';
+ }catch(e){$('overlayStatus').textContent='Não foi possível restaurar o PDF: '+e.message;}
+}
+
+async function copyCoordinates(lat,lon){
+ const text=`${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);
+  else{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+  alert('Coordenadas copiadas: '+text);
+ }catch(e){prompt('Copie as coordenadas:',text);}
+}
+async function shareCoordinates(name,lat,lon){
+ const coords=`${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
+ const url=`https://www.google.com/maps?q=${encodeURIComponent(lat+','+lon)}`;
+ try{
+  if(navigator.share)await navigator.share({title:'Localização — '+name,text:`${name}\nCoordenadas: ${coords}`,url});
+  else{await copyCoordinates(lat,lon);alert('Coordenadas copiadas para compartilhar.');}
+ }catch(e){if(e.name!=='AbortError')alert('Não foi possível abrir o compartilhamento.');}
+}
+function moduleDestination(){return activeFarm()?.survivalModule||null}
+function renderModuleDestination(){
+ const m=moduleDestination();
+ $('moduleStatus').textContent=m?`Módulo salvo • ${fmt(m.lat,6)}, ${fmt(m.lon,6)} • precisão: ${Math.round(m.accuracy||0)} m`:'Nenhuma localização do módulo salva nesta fazenda.';
+ const quickStatus=$('quickModuleStatus');if(quickStatus)quickStatus.textContent=m?`Salvo • ${fmt(m.lat,5)}, ${fmt(m.lon,5)}`:'Nenhuma posição salva';
+ if(moduleMarker&&map){map.removeLayer(moduleMarker);moduleMarker=null;}
+ if(m&&map)moduleMarker=L.marker([m.lat,m.lon]).addTo(map).bindPopup('Módulo de sobrevivência');
+}
+function clearRoute(){if(routeLayer&&map){map.removeLayer(routeLayer);routeLayer=null;}$('routeStatus').textContent='';}
+function distanceBearing(a,b){
+ const r=x=>x*Math.PI/180,R=6371000,p1=r(a.lat),p2=r(b.lat),dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);
+ const q=Math.sin(dl/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dn/2)**2;
+ const distance=2*R*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
+ const y=Math.sin(dn)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dn);
+ return {distance,bearing:(Math.atan2(y,x)*180/Math.PI+360)%360};
+}
+function bearingText(d){return ['N','NE','L','SE','S','SO','O','NO'][Math.round(d/45)%8];}
+async function routeToSurvivalModule(){
+ const dest=moduleDestination();
+ if(!dest)return alert('Salve primeiro a localização do módulo de sobrevivência.');
+ if(!currentPosition)return alert('Aguardando posição GPS atual. Ative o GPS e tente novamente.');
+ if(!map)return alert('O mapa ainda não está pronto.');
+ const start={lat:currentPosition.lat,lon:currentPosition.lon},end={lat:dest.lat,lon:dest.lon},info=distanceBearing(start,end),request=++routeRequestId;
+ clearRoute();$('routeStatus').textContent=`Calculando caminho… Distância em linha reta: ${(info.distance/1000).toFixed(2)} km • direção ${bearingText(info.bearing)}.`;
+ try{
+  if(!navigator.onLine)throw new Error('Sem conexão');
+  const url=`https://router.project-osrm.org/route/v1/driving/${start.lon},${start.lat};${end.lon},${end.lat}?overview=full&geometries=geojson&steps=false`;
+  const response=await fetch(url);if(!response.ok)throw new Error('Serviço de rota indisponível');
+  const data=await response.json();if(request!==routeRequestId)return;
+  if(data.code!=='Ok'||!data.routes?.length)throw new Error('Rota não encontrada');
+  const route=data.routes[0],coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
+  routeLayer=L.polyline(coords,{color:'#1677e8',weight:6,opacity:.9}).addTo(map);
+  $('routeStatus').textContent=`Rota por estradas: ${(route.distance/1000).toFixed(2)} km • estimativa: ${Math.round(route.duration/60)} min. Confirme as condições reais das estradas florestais.`;
+  map.fitBounds(routeLayer.getBounds(),{padding:[35,35]});
+ }catch(e){
+  if(request!==routeRequestId)return;
+  routeLayer=L.polyline([[start.lat,start.lon],[end.lat,end.lon]],{color:'#e08a16',weight:5,dashArray:'8 9'}).addTo(map);
+  $('routeStatus').textContent=`Sem rota por estradas. Distância em linha reta: ${(info.distance/1000).toFixed(2)} km • direção ${bearingText(info.bearing)}. A linha NÃO representa estrada nem caminho transitável.`;
+  map.fitBounds(routeLayer.getBounds(),{padding:[35,35]});
+ }
+}
+$('saveModuleLocation').onclick=()=>{
+ if(!currentPosition)return alert('Ative o GPS e aguarde uma posição.');
+ if(!confirm('Salvar a posição GPS atual como localização do módulo de sobrevivência desta fazenda?'))return;
+ activeFarm().survivalModule={lat:currentPosition.lat,lon:currentPosition.lon,accuracy:currentPosition.accuracy,savedAt:new Date().toISOString(),source:'gps'};
+ saveFarms();renderModuleDestination();clearRoute();
+};
+$('pickModuleOnMap').onclick=()=>{
+ if(!map)return alert('O mapa ainda não está pronto.');
+ pendingModulePick=true;$('moduleStatus').textContent='Toque no mapa exatamente onde o módulo está estacionado.';
+ $('mapStatus').textContent='Marcação do módulo ativa: toque no local desejado no mapa.';
+ $('mapSection').scrollIntoView({behavior:'smooth',block:'start'});
+};
+$('routeToModule').onclick=routeToSurvivalModule;
+
+$('shareModuleLocation').onclick=async()=>{
+ const m=moduleDestination();
+ if(!m)return alert('Salve primeiro a localização do módulo de sobrevivência.');
+ await shareCoordinates('Módulo de sobrevivência',m.lat,m.lon);
+};
+
+$('clearModuleRoute').onclick=clearRoute;
+
+function renderPoints(){
+ const ps=farmPoints();$('pointCount').textContent='('+ps.length+')';const root=$('pointsList');root.innerHTML='';
+ if(pointLayer)pointLayer.clearLayers();
+ if(!ps.length){root.innerHTML='<p class="muted">Nenhum ponto registrado nesta fazenda.</p>';return;}
+ ps.forEach(p=>{
+  const d=document.createElement('div');d.className='item';d.innerHTML='<b></b><div class="small"></div><div class="actions"></div>';
+  d.querySelector('b').textContent=p.name+' • '+p.type;d.querySelector('.small').textContent=new Date(p.createdAt).toLocaleString('pt-BR')+' • '+fmt(p.lat,6)+', '+fmt(p.lon,6);
+  const a=d.querySelector('.actions'),go=document.createElement('button');go.className='secondary';go.textContent='Ver no mapa';go.onclick=()=>map&&map.setView([p.lat,p.lon],17);a.append(go);
+  const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copiar coordenadas';copy.onclick=()=>copyCoordinates(p.lat,p.lon);a.append(copy);
+  const share=document.createElement('button');share.className='secondary';share.textContent='Compartilhar';share.onclick=()=>shareCoordinates(p.name,p.lat,p.lon);a.append(share);
+  const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.onclick=()=>{if(confirm('Excluir este ponto?'))setPoints(getPoints().filter(x=>x.id!==p.id));};a.append(del);root.append(d);
+  if(pointLayer)L.marker([p.lat,p.lon]).addTo(pointLayer).bindPopup(esc(p.name));
+ });
+}
+$('savePoint').onclick=()=>{if(!currentPosition)return alert('Ative o GPS e aguarde uma posição.');const name=$('pointName').value.trim();if(!name)return alert('Informe o nome do ponto.');const p={id:uid(),farmId:activeId,name,type:$('pointType').value,notes:$('pointNotes').value.trim(),lat:currentPosition.lat,lon:currentPosition.lon,accuracy:currentPosition.accuracy,createdAt:new Date().toISOString()};const all=getPoints();all.unshift(p);setPoints(all);$('pointName').value='';$('pointNotes').value='';};
+function renderInventory(){
+ const f=activeFarm(),sel=$('inventorySelect'),ms=$('measureInventory');
+ sel.innerHTML='<option value="">Novo talhão</option>';ms.innerHTML='<option value="">Usar rendimento manual</option>';
+ $('invFarmName').value=f.name||'';
+ f.inventory.forEach(i=>{[sel,ms].forEach(s=>{const o=document.createElement('option');o.value=i.id;o.textContent=i.name;s.append(o);});});
+ $('invCount').textContent='('+f.inventory.length+')';const root=$('inventoryList');root.innerHTML='';
+ if(!f.inventory.length){root.innerHTML='<p class="muted">Nenhum talhão cadastrado.</p>';return;}
+ f.inventory.forEach(i=>{const y=i.vmi!=null&&i.stems!=null?i.vmi*i.stems:null,vol=y!=null&&i.area!=null?y*i.area:null,d=document.createElement('div');d.className='item';const b=document.createElement('b');b.textContent='Talhão '+i.name;d.append(b);const p=document.createElement('div');p.className='small';p.textContent='Área '+(i.area==null?'—':fmt(i.area,2)+' ha')+' • VMI '+(i.vmi??'—')+' • Árvores/ha '+(i.stems??'—')+' • Altura '+(i.height==null?'—':fmt(i.height,1)+' m')+' • Volume '+(vol==null?'—':fmt(vol,2)+' m³');d.append(p);const a=document.createElement('div');a.className='actions';
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='Editar';edit.onclick=()=>loadInventory(i.id);
+  const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.onclick=()=>{if(confirm('Excluir o inventário do talhão '+i.name+'?')){f.inventory=f.inventory.filter(x=>x.id!==i.id);saveFarms();renderInventory();}};
+  a.append(edit,del);d.append(a);root.append(d);
+ });
+}
+function loadInventory(id){const i=activeFarm().inventory.find(x=>x.id===id);if(!i)return;$('inventorySelect').value=id;$('invName').value=i.name;$('invArea').value=i.area??'';$('invVmi').value=i.vmi??'';$('invStems').value=i.stems??'';$('invHeight').value=i.height??'';$('invVolume').value=i.volume??'';updateInvCalc();}
+$('inventorySelect').onchange=()=>loadInventory($('inventorySelect').value);
+function updateInvCalc(){const v=num('invVmi'),s=num('invStems'),a=num('invArea'),y=v!=null&&s!=null?v*s:null,volume=y==null||a==null?null:y*a;$('invYield').textContent=y==null?'— m³/ha':fmt(y,2)+' m³/ha';$('invCalcVolume').textContent=volume==null?'— m³':fmt(volume,2)+' m³';$('invVolume').value=volume==null?'':volume.toFixed(2);}
+['invArea','invVmi','invStems','invHeight','invVolume'].forEach(id=>$(id).oninput=updateInvCalc);
+$('saveInventory').onclick=()=>{const f=activeFarm(),farmName=$('invFarmName').value.trim(),name=$('invName').value.trim();if(!farmName)return alert('Digite o nome da fazenda.');if(!name)return alert('Informe o número do talhão.');if(farmName!==f.name){f.name=farmName;const farmSelect=$('farmSelect');if(farmSelect){const option=[...farmSelect.options].find(o=>o.value===f.id);if(option)option.textContent=f.name;}}const vmi=num('invVmi'),stems=num('invStems'),area=num('invArea'),volume=vmi!=null&&stems!=null&&area!=null?vmi*stems*area:null;const rec={id:$('inventorySelect').value||uid(),name,area,vmi,stems,height:num('invHeight'),volume};const ix=f.inventory.findIndex(x=>x.id===rec.id);if(ix>=0)f.inventory[ix]=rec;else f.inventory.push(rec);saveFarms();renderInventory();$('inventorySelect').value=rec.id;updateInvCalc();updateMeasure();alert('Inventário salvo na fazenda '+f.name+'.');};
+$('clearInventory').onclick=()=>{['inventorySelect','invName','invArea','invVmi','invStems','invHeight','invVolume'].forEach(id=>$(id).value='');$('invFarmName').value=activeFarm().name||'';updateInvCalc();};
+function areaHa(v){
+ if(v.length<3)return 0;const R=6371008.8;let sum=0;
+ for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];sum+=(b.lon-a.lon)*Math.PI/180*(2+Math.sin(a.lat*Math.PI/180)+Math.sin(b.lat*Math.PI/180));}
+ return Math.abs(sum*R*R/2)/10000;
+}
+function updateMeasure(){
+ const ha=areaHa(vertices);$('vertexCount').textContent=vertices.length;$('areaHaResult').textContent=fmt(ha)+' ha';
+ const inv=activeFarm().inventory.find(i=>i.id===$('measureInventory').value),manual=num('yieldM3Ha'),y=inv&&inv.vmi!=null&&inv.stems!=null?inv.vmi*inv.stems:manual;
+ $('yieldResult').textContent=y==null?'— m³/ha':fmt(y,2)+' m³/ha';$('totalM3Result').textContent=y==null?'— m³':fmt(ha*y,2)+' m³';
+}
+function drawMeasure(){
+ if(!map)return;if(measureLine)map.removeLayer(measureLine);if(measurePolygon)map.removeLayer(measurePolygon);vertexMarkers.forEach(x=>map.removeLayer(x));vertexMarkers=[];
+ const ll=vertices.map(v=>[v.lat,v.lon]);vertices.forEach((v,i)=>vertexMarkers.push(L.circleMarker([v.lat,v.lon],{radius:6,color:'#fff',weight:2,fillColor:'#ef7d00',fillOpacity:1}).addTo(map).bindTooltip('Vértice '+(i+1))));
+ if(ll.length>=3)measurePolygon=L.polygon(ll,{color:'#ef7d00',weight:3,fillOpacity:.18}).addTo(map);else if(ll.length>=2)measureLine=L.polyline(ll,{color:'#ef7d00',weight:3,dashArray:'6 5'}).addTo(map);updateMeasure();
+}
+let autoMeasureWatchId=null,lastAutoVertex=null,lastAutoTimestamp=0;
+function addVertex(lat,lon){vertices.push({lat:Number(lat),lon:Number(lon)});drawMeasure();$('measureStatus').textContent=vertices.length<3?'Marque pelo menos 3 pontos.':'Contorno calculado; confira os limites.';}
+function autoDistanceMeters(a,b){const R=6371000,rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLon=(b.lon-a.lon)*rad,x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function stopAutoMeasure(showMessage=true){
+ if(autoMeasureWatchId!==null){navigator.geolocation.clearWatch(autoMeasureWatchId);autoMeasureWatchId=null;}
+ $('startAutoMeasure').disabled=false;$('stopAutoMeasure').disabled=true;
+ if(showMessage)$('measureStatus').textContent='Caminhada finalizada. '+vertices.length+' pontos registrados. Confira o contorno antes de salvar.';
+}
+$('startAutoMeasure').onclick=()=>{
+ if(!navigator.geolocation)return alert('Este aparelho não oferece acesso ao GPS.');
+ if(autoMeasureWatchId!==null)return;
+ if(!confirm('A medição automática vai registrar sua caminhada pelo limite do talhão. Comece próximo ao ponto inicial e percorra todo o contorno. Deseja iniciar?'))return;
+ measureMode=false;$('startMeasure').textContent='Marcar manualmente no mapa';
+ lastAutoVertex=null;lastAutoTimestamp=0;
+ $('startAutoMeasure').disabled=true;$('stopAutoMeasure').disabled=false;
+ $('measureStatus').textContent='Aguardando sinal GPS para iniciar a caminhada…';
+ autoMeasureWatchId=navigator.geolocation.watchPosition(pos=>{
+   const c={lat:pos.coords.latitude,lon:pos.coords.longitude};
+   const accuracy=Number(pos.coords.accuracy)||999;
+   if(accuracy>25){$('measureStatus').textContent='Precisão GPS '+Math.round(accuracy)+' m. Aguardando sinal melhor (até 25 m).';return;}
+   const now=Date.now();
+   if(!lastAutoVertex){addVertex(c.lat,c.lon);lastAutoVertex=c;lastAutoTimestamp=now;$('measureStatus').textContent='Medição automática ativa • primeiro ponto registrado.';return;}
+   const moved=autoDistanceMeters(lastAutoVertex,c);
+   if(moved>=4 && now-lastAutoTimestamp>=2500){
+     addVertex(c.lat,c.lon);lastAutoVertex=c;lastAutoTimestamp=now;
+     $('measureStatus').textContent='Medição automática ativa • '+vertices.length+' pontos • precisão '+Math.round(accuracy)+' m.';
+   }
+ },err=>{
+   const msgs={1:'Permita o acesso à localização para medir o talhão.',2:'Sinal GPS indisponível. Vá para um local com melhor recepção.',3:'Tempo esgotado aguardando GPS.'};
+   $('measureStatus').textContent=msgs[err.code]||'Falha ao obter GPS.';
+   stopAutoMeasure(false);
+   alert(msgs[err.code]||'Falha ao obter GPS.');
+ },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+};
+$('stopAutoMeasure').onclick=()=>stopAutoMeasure(true);
+$('startMeasure').onclick=()=>{if(autoMeasureWatchId!==null)return alert('Finalize a medição automática antes de marcar manualmente.');measureMode=!measureMode;$('startMeasure').textContent=measureMode?'Parar marcação manual':'Marcar manualmente no mapa';$('measureStatus').textContent=measureMode?'Toque nos cantos do talhão no mapa.':'Medição manual pausada.';};
+$('addGpsVertex').onclick=()=>{if(autoMeasureWatchId!==null)return alert('Finalize a medição automática antes de adicionar um ponto manual.');if(!currentPosition)return alert('Ative o GPS primeiro.');addVertex(currentPosition.lat,currentPosition.lon);};
+$('undoVertex').onclick=()=>{vertices.pop();drawMeasure();};
+$('clearVertices').onclick=()=>{if(confirm('Limpar os vértices atuais?')){if(autoMeasureWatchId!==null)stopAutoMeasure(false);vertices=[];lastAutoVertex=null;drawMeasure();$('measureStatus').textContent='Vértices limpos.';}};
+$('measureInventory').onchange=updateMeasure;$('yieldM3Ha').oninput=updateMeasure;
+$('saveArea').onclick=()=>{
+ if(autoMeasureWatchId!==null)return alert('Finalize a caminhada antes de salvar a medição.');
+ const f=activeFarm(),name=$('areaName').value.trim(),ha=areaHa(vertices),inv=f.inventory.find(i=>i.id===$('measureInventory').value),y=inv&&inv.vmi!=null&&inv.stems!=null?inv.vmi*inv.stems:num('yieldM3Ha');
+ if(!name)return alert('Informe o número do talhão.');if(vertices.length<3||ha<=0)return alert('Marque pelo menos 3 vértices válidos.');
+ const rec={id:uid(),name,vertices:vertices.map(v=>({...v})),areaHa:ha,inventoryId:inv?.id||null,inventoryName:inv?.name||null,vmi:inv?.vmi??null,stems:inv?.stems??null,height:inv?.height??null,yieldM3Ha:y,totalM3:y==null?null:ha*y,createdAt:new Date().toISOString()};
+ f.areas.unshift(rec);saveFarms();renderAreas();alert('Medição salva: '+fmt(ha)+' ha'+(rec.totalM3==null?'':' • '+fmt(rec.totalM3,2)+' m³'));
+};
+function renderAreas(){
+ const f=activeFarm(),root=$('areasList');$('areaCount').textContent='('+f.areas.length+')';root.innerHTML='';
+ if(!f.areas.length){root.innerHTML='<p class="muted">Nenhuma medição salva.</p>';return;}
+ f.areas.forEach(a=>{const d=document.createElement('div');d.className='item';const b=document.createElement('b');b.textContent=a.name;d.append(b);const p=document.createElement('div');p.className='small';p.textContent=fmt(a.areaHa)+' ha • '+(a.inventoryName?'Inventário '+a.inventoryName+' • ':'')+(a.height==null?'Altura não cadastrada':'Altura média '+fmt(a.height,1)+' m')+(a.totalM3==null?'':' • '+fmt(a.totalM3,2)+' m³');d.append(p);const acts=document.createElement('div');acts.className='actions';
+  const show=document.createElement('button');show.className='secondary';show.textContent='Ver contorno';show.onclick=()=>{const poly=L.polygon(a.vertices.map(v=>[v.lat,v.lon]),{color:'#ef7d00'}).addTo(map);map.fitBounds(poly.getBounds());setTimeout(()=>{if(map.hasLayer(poly))map.removeLayer(poly);},7000);};
+  const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.onclick=()=>{if(confirm('Excluir medição '+a.name+'?')){f.areas=f.areas.filter(x=>x.id!==a.id);saveFarms();renderAreas();}};
+  acts.append(show,del);d.append(acts);root.append(d);
+ });
+}
+function download(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+$('exportAreas').onclick=()=>download({app:'GPS Florestal',type:'medicoes',farm:activeFarm(),exportedAt:new Date().toISOString()},'gps-florestal-medicoes.json');
+$('exportData').onclick=()=>download({app:'GPS Florestal',version:4,exportedAt:new Date().toISOString(),farms,activeId,points:getPoints()},'gps-florestal-backup-completo.json');
+$('importData').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const d=JSON.parse(await file.text());if(!Array.isArray(d.farms)||!Array.isArray(d.points))throw Error('Formato inválido');if(!confirm('Restaurar backup? Os dados atuais de fazendas e pontos serão substituídos.'))return;
+  if(!d.farms.length)throw Error('Backup sem fazendas');farms=d.farms;farms.forEach(f=>{f.inventory=f.inventory||[];f.areas=f.areas||[];});activeId=d.activeId||farms[0].id;write(KEYS.farms,farms);write(KEYS.active,activeId);setPoints(d.points);refreshFarmUI();alert('Backup restaurado.');
+ }catch(err){alert('Não foi possível restaurar: '+err.message);}e.target.value='';
+};
+function initMap(){
+ if(!window.L){$('mapStatus').textContent='Não foi possível carregar a biblioteca do mapa por nenhuma das fontes disponíveis. Verifique a conexão e tente novamente.';return;}
+ try{
+  map=L.map('map',{
+    zoomControl:true,
+    preferCanvas:true,
+    rotate:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate),
+    bearing:0,
+    touchRotate:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate),
+    rotateControl:!!(window.__GPSF_LIBS_STATUS&&window.__GPSF_LIBS_STATUS.rotate)
+   }).setView([-22.3,-49],10);
+  const streetPrimary=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap',crossOrigin:true});
+  const streetBackup=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:20,attribution:'© OpenStreetMap © CARTO',crossOrigin:true});
+  satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri',crossOrigin:true});
+  streetLayer=streetPrimary;let fallback=false,loaded=0,errors=0;
+  streetPrimary.on('tileload',()=>{loaded++;$('mapStatus').textContent='Mapa de ruas carregado.';});
+  streetPrimary.on('tileerror',()=>{errors++;if(!fallback&&loaded===0&&errors>=2){fallback=true;if(map.hasLayer(streetPrimary))map.removeLayer(streetPrimary);streetLayer=streetBackup;streetBackup.addTo(map);$('mapStatus').textContent='Carregando mapa alternativo…';}});
+  streetBackup.on('tileload',()=>$('mapStatus').textContent='Mapa alternativo de ruas carregado.');
+  streetBackup.on('tileerror',()=>$('mapStatus').textContent='Mapa de ruas indisponível nos servidores de mapas. Confira a conexão e tente novamente mais tarde.');
+  satLayer.on('tileload',()=>$('mapStatus').textContent='Imagem de satélite carregada.');
+  satLayer.on('tileerror',()=>$('mapStatus').textContent='Imagens de satélite indisponíveis no servidor. Confira a conexão e tente Ruas / estradas.');
+  streetPrimary.addTo(map);pointLayer=L.layerGroup().addTo(map);
+  const mapEl=map.getContainer();
+  function setFullscreenUI(active){
+   mapEl.classList.toggle('map-fullscreen',active);
+   $('mapExitFullscreen').classList.toggle('hidden',!active);
+   $('fullscreenBtn').textContent=active?'✕ Sair da tela inteira':'⛶ Tela inteira';
+   setTimeout(()=>{
+    map.invalidateSize(true);
+    if(pdfOverlay&&map.hasLayer(pdfOverlay))fitPdfBoundsStable(pdfOverlay.getBounds());
+   },260);
+  }
+  async function toggleFullscreen(){
+   const active=mapEl.classList.contains('map-fullscreen');
+   if(!active){
+    setFullscreenUI(true);
+    try{if(mapEl.requestFullscreen)await mapEl.requestFullscreen();}catch(e){}
+   }else{
+    setFullscreenUI(false);
+    try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();}catch(e){}
+   }
+  }
+  $('fullscreenBtn').onclick=toggleFullscreen;
+  $('mapExitFullscreen').onclick=toggleFullscreen;
+  document.addEventListener('fullscreenchange',()=>{
+   if(!document.fullscreenElement&&mapEl.classList.contains('map-fullscreen'))setFullscreenUI(false);
+   setTimeout(()=>{
+    map.invalidateSize(true);
+    if(pdfOverlay&&map.hasLayer(pdfOverlay))fitPdfBoundsStable(pdfOverlay.getBounds());
+   },220);
+  });
+  $('mapLayerToggle').onclick=()=>{
+    if(map.hasLayer(streetLayer)){
+      map.removeLayer(streetLayer);satLayer.addTo(map);
+      $('mapLayerToggle').textContent='Ruas / estradas';
+      $('mapStatus').textContent='Carregando imagens de satélite…';
+    }else{
+      if(map.hasLayer(satLayer))map.removeLayer(satLayer);
+      streetLayer.addTo(map);
+      $('mapLayerToggle').textContent='Satélite';
+      $('mapStatus').textContent='Carregando mapa de ruas…';
+    }
+    setTimeout(()=>map.invalidateSize(),100);
+  };
+  map.on('click',e=>{
+    if(pendingModulePick){pendingModulePick=false;activeFarm().survivalModule={lat:e.latlng.lat,lon:e.latlng.lng,accuracy:0,savedAt:new Date().toISOString(),source:'map'};saveFarms();renderModuleDestination();clearRoute();$('moduleStatus').textContent=`Módulo marcado no mapa • ${fmt(e.latlng.lat,6)}, ${fmt(e.latlng.lng,6)}.`;return;}
+    if(measureMode)addVertex(e.latlng.lat,e.latlng.lng);
+   });
+  map.whenReady(()=>setTimeout(()=>{map.invalidateSize(true);$('mapStatus').textContent='Mapa iniciado. Aguardando imagens cartográficas…';},250));
+  window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(true),150));
+  renderPoints();drawMeasure();renderModuleDestination();restoreFarmPdf();
+ }catch(err){$('mapStatus').textContent='Erro ao iniciar o mapa: '+err.message;}
+}
+function updatePosition(pos){
+ currentPosition={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy};
+ $('lat').textContent=fmt(currentPosition.lat,6);$('lon').textContent=fmt(currentPosition.lon,6);$('accuracy').textContent=Math.round(currentPosition.accuracy)+' m';$('updated').textContent=new Date().toLocaleTimeString('pt-BR');$('gpsStatus').textContent='GPS ativo • posição recebida';
+ if(map){const ll=[currentPosition.lat,currentPosition.lon];if(!gpsMarker)gpsMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#1685ff;border:3px solid white;outline:2px solid #1685ff"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map).bindPopup('Minha posição GPS');else gpsMarker.setLatLng(ll);if(!accuracyCircle)accuracyCircle=L.circle(ll,{radius:currentPosition.accuracy,color:'#087cff',weight:1,fillOpacity:.08}).addTo(map);else accuracyCircle.setLatLng(ll).setRadius(currentPosition.accuracy);}
+}
+function startGpsTracking(showPermissionHint=true){
+ if(!navigator.geolocation){$('gpsStatus').textContent='GPS indisponível neste navegador.';return false;}
+ if(location.protocol!=='https:'&&location.hostname!=='localhost'){$('gpsStatus').textContent='Abra pelo endereço HTTPS para usar o GPS.';return false;}
+ if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+ $('gpsStatus').textContent=showPermissionHint?'Solicitando acesso à localização…':'Procurando posição GPS…';
+ watchId=navigator.geolocation.watchPosition(
+  updatePosition,
+  e=>{
+   watchId=null;
+   const msg=e.code===1?'Permissão de localização negada. Autorize o GPS nas configurações do navegador.':e.code===2?'Posição indisponível. Confira se a localização do celular está ligada.':'Tempo esgotado aguardando o GPS. Tente novamente.';
+   $('gpsStatus').textContent='GPS: '+msg;
+  },
+  {enableHighAccuracy:true,maximumAge:2000,timeout:30000}
+ );
+ return true;
+}
+$('startGps').onclick=()=>startGpsTracking(true);
+$('stopGps').onclick=()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsStatus').textContent='GPS pausado';};
+$('centerGps').onclick=()=>{if(currentPosition&&map)map.setView([currentPosition.lat,currentPosition.lon],17);else alert('Ative o GPS e aguarde a posição.');};
+
+$('shareGpsLocation').onclick=async()=>{
+ if(!currentPosition){
+  alert('Ative o GPS e aguarde a posição atual antes de compartilhar.');
+  startGpsTracking(true);
+  return;
+ }
+ const lat=currentPosition.lat,lon=currentPosition.lon,accuracy=currentPosition.accuracy;
+ const mapsUrl='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon);
+ const message='Minha localização GPS\nLatitude: '+lat.toFixed(6)+'\nLongitude: '+lon.toFixed(6)+'\nPrecisão: '+Math.round(accuracy)+' m\nGoogle Maps: '+mapsUrl;
+ try{
+  if(navigator.share){
+   await navigator.share({title:'Minha localização - GPS Florestal',text:message,url:mapsUrl});
+  }else if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(message);
+   alert('Coordenadas e link do Google Maps copiados. Agora você pode colar na conversa.');
+  }else{
+   const area=document.createElement('textarea');
+   area.value=message;area.setAttribute('readonly','');
+   area.style.position='fixed';area.style.opacity='0';
+   document.body.appendChild(area);area.select();
+   const copied=document.execCommand('copy');area.remove();
+   alert(copied?'Coordenadas e link copiados. Agora você pode colar na conversa.':'Não foi possível compartilhar automaticamente neste navegador.');
+  }
+ }catch(error){
+  if(error&&error.name!=='AbortError')alert('Não foi possível abrir o compartilhamento. Tente novamente.');
+ }
+};
+
+$('mapShareGpsBtn').onclick=()=>$('shareGpsLocation').click();
+$('mapShareGpsBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+
+function centerMapOnGps(){
+ const btn=$('gpsFloatBtn');
+ if(currentPosition&&map){map.setView([currentPosition.lat,currentPosition.lon],17,{animate:true});if(gpsMarker&&gpsMarker.getPopup())gpsMarker.openPopup();$('mapStatus').textContent='Mapa centralizado na sua posição GPS.';return;}
+ $('mapStatus').textContent='Aguardando posição GPS… Ative a localização do aparelho e permita o acesso.';
+ startGpsTracking(false);
+}
+$('gpsFloatBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();centerMapOnGps();});
+$('gpsFloatBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+function geoPdf(bytes){
+ const raw=new TextDecoder('latin1').decode(bytes),g=raw.match(/\/GPTS\s*\[([^\]]+)\]/s);if(!g)return null;
+ const n=(g[1].match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)||[]).map(Number);if(n.length<8||n.length%2)return null;
+ const la=[],lo=[];for(let i=0;i<n.length;i+=2){la.push(n[i]);lo.push(n[i+1]);}
+ const vpStart=raw.lastIndexOf('/VP',g.index),vpText=vpStart>=0?raw.slice(vpStart,g.index):'',bm=vpText.match(/\/BBox\s*\[([^\]]+)\]/s),bbox=bm?(bm[1].match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)||[]).map(Number):null;
+ return{south:Math.min(...la),north:Math.max(...la),west:Math.min(...lo),east:Math.max(...lo),bbox:bbox&&bbox.length===4?bbox:null};
+}
+// Atalho no mapa para escolher um PDF. O processamento existente aplica e enquadra GeoPDF automaticamente.
+$('mapPdfBtn').onclick=()=>{const picker=$('mapFile');picker.value='';picker.click();};
+function revealPdfGuideForManualGeoreference(){
+ const panel=$('pdfUtilityPanel');
+ if(panel){panel.classList.remove('hidden');$('manualLimits').open=true;panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
+}
+$('mapFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;if(pdfObjectUrl)URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=URL.createObjectURL(file);$('pdfName').textContent=file.name;$('overlayStatus').textContent='Lendo PDF e procurando coordenadas…';
+ try{
+  if(!window.pdfjsLib)throw Error('A biblioteca de leitura de PDF ainda não está disponível neste aparelho. Conecte à internet, abra o aplicativo uma vez e tente novamente.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc=window.__GPSF_PDF_WORKER_SRC||'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const bytes=await file.arrayBuffer(),geo=geoPdf(bytes),pdf=await pdfjsLib.getDocument({data:bytes}).promise,page=await pdf.getPage(1),vp=page.getViewport({scale:2}),canvas=document.createElement('canvas');
+  canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;pdfCanvas=canvas;
+  if(geo&&geo.bbox){const [x0,y0,x1,y1]=geo.bbox,p1=vp.convertToViewportPoint(x0,y1),p2=vp.convertToViewportPoint(x1,y0),left=Math.max(0,Math.min(p1[0],p2[0])),top=Math.max(0,Math.min(p1[1],p2[1])),right=Math.min(canvas.width,Math.max(p1[0],p2[0])),bottom=Math.min(canvas.height,Math.max(p1[1],p2[1])),cw=right-left,ch=bottom-top;if(cw>0&&ch>0){const cropped=document.createElement('canvas');cropped.width=Math.round(cw);cropped.height=Math.round(ch);cropped.getContext('2d').drawImage(canvas,left,top,cw,ch,0,0,cropped.width,cropped.height);pdfCanvas=cropped;}}
+  if(geo){$('south').value=geo.south;$('north').value=geo.north;$('west').value=geo.west;$('east').value=geo.east;$('manualLimits').open=false;$('pdfUtilityPanel').classList.add('hidden');$('overlayStatus').textContent='Coordenadas GeoPDF encontradas. Aplicando…';await applyPdf();}
+  else{$('manualLimits').open=true;$('overlayStatus').textContent='Este PDF não contém georreferenciamento automático. Informe os limites para posicioná-lo.';revealPdfGuideForManualGeoreference();}
+ }catch(err){$('overlayStatus').textContent='Erro ao ler PDF: '+err.message;}
+};
+async function applyPdf(){
+ if(!pdfCanvas)return alert('Selecione um PDF e aguarde o processamento.');
+ const s=num('south'),w=num('west'),n=num('north'),e=num('east');
+ if([s,w,n,e].some(x=>x==null)||!(s<n&&w<e)||s< -90||n>90||w< -180||e>180)return alert('Confira as quatro coordenadas.');
+ if(!map)return alert('O mapa ainda não foi iniciado.');
+ const bounds=[[s,w],[n,e]],data=pdfCanvas.toDataURL('image/png');
+ const nextOverlay=L.imageOverlay(data,bounds,{opacity:.82,interactive:true}).addTo(map);
+ if(pdfOverlay)map.removeLayer(pdfOverlay);pdfOverlay=nextOverlay;fitPdfBoundsStable(bounds);
+ const record={dataUrl:data,bounds,name:$('pdfName').textContent,opacity:.82,savedAt:new Date().toISOString()};
+ const f=activeFarm();f.pdf={bounds,name:record.name,opacity:record.opacity,savedAt:record.savedAt};saveFarms();
+ try{await savePdfForFarm(record);$('overlayStatus').textContent='PDF aplicado e salvo nesta fazenda.';$('pdfUtilityPanel').classList.add('hidden');}
+ catch(err){$('overlayStatus').textContent='PDF aplicado, mas não foi possível salvar no aparelho: '+err.message;}
+}
+$('overlayPdf').onclick=applyPdf;
+$('removePdf').onclick=async()=>{
+ if(!confirm('Deseja realmente remover o PDF salvo desta fazenda?'))return;
+ if(pdfOverlay&&map)map.removeLayer(pdfOverlay);pdfOverlay=null;activeFarm().pdf=null;saveFarms();
+ try{await dbDelete('farm-'+activeId);}catch(e){}
+ $('pdfName').textContent='Nenhum PDF selecionado.';$('overlayStatus').textContent='Sobreposição removida desta fazenda por sua solicitação.';$('pdfUtilityPanel').classList.add('hidden');
+};
+initFarms();refreshFarmUI();window.__GPSF_LIBS_READY.then(status=>{window.__GPSF_LIBS_STATUS=status;initMap();}).catch(()=>{window.__GPSF_LIBS_STATUS={rotate:false};initMap();});
+// Inicia o acompanhamento automaticamente ao abrir o aplicativo.
+// Se o navegador precisar de autorização, o Android exibirá a solicitação.
+window.addEventListener('load',()=>{setTimeout(()=>startGpsTracking(true),500);},{once:true});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+</script>
+<script src="./navegacao-florestal.js"></script>
+
+<script>
+(function(){
+  const menu=document.getElementById('appMenu'),shade=document.getElementById('menuShade');
+  const openBtn=document.getElementById('menuOpen'),closeBtn=document.getElementById('menuClose');
+  const tools=document.getElementById('toolsPanel');
+  if(!menu||!shade||!openBtn||!closeBtn||!tools)return;
+
+  // Separa o módulo de sobrevivência em uma guia própria, sem recriar seus controles.
+  const moduleBox=document.getElementById('survivalModuleSection');
+  if(moduleBox && !document.getElementById('survivalModuleGuide')){
+    const guide=document.createElement('section');
+    guide.className='card'; guide.id='survivalModuleGuide';
+    const heading=document.createElement('h2'); heading.textContent='Módulo Florestal';
+    guide.appendChild(heading);
+    if (moduleBox) {
+      const moduleHeading = moduleBox.querySelector('h3');
+      if (moduleHeading) moduleHeading.textContent = 'Localização do módulo';
+      guide.appendChild(moduleBox);
+    }
+    const navigationPanel = document.getElementById('navCard');
+    if (navigationPanel) {
+      const navHeading = navigationPanel.querySelector('h2');
+      if (navHeading) navHeading.textContent = 'Navegação e destinos';
+      guide.appendChild(navigationPanel);
+    }
+    tools.insertBefore(guide, document.getElementById('inventorySection'));
+  }
+
+  function openMenu(){
+    menu.classList.add('open'); menu.setAttribute('aria-hidden','false');
+    openBtn.setAttribute('aria-expanded','true'); shade.hidden=false;
+    document.body.style.overflow='hidden';
+  }
+  function closeMenu(){
+    menu.classList.remove('open'); menu.setAttribute('aria-hidden','true');
+    shade.hidden=true; document.body.style.overflow='';
+    openBtn.setAttribute('aria-expanded',tools.classList.contains('open')?'true':'false');
+  }
+  function showGuide(target){
+    tools.querySelectorAll(':scope > .card').forEach(card=>card.classList.remove('active-guide'));
+    const guide=target && target.closest('.card');
+    if(guide && guide.parentElement===tools){
+      tools.classList.add('open'); guide.classList.add('active-guide');
+      document.body.classList.add('guide-open');
+      tools.scrollTop=0;
+    } else {
+      tools.classList.remove('open');
+      document.body.classList.remove('guide-open');
+      window.scrollTo({top:0,behavior:'instant'});
+    }
+  }
+  const moduleButton = document.getElementById('moduleFlorestalBtn');
+  if (moduleButton) moduleButton.addEventListener('click', () => {
+    const guide = document.getElementById('survivalModuleGuide');
+    if (!guide) return;
+    if (guide.classList.contains('active-guide') && tools.classList.contains('open')) {
+      guide.classList.remove('active-guide');
+      tools.classList.remove('open');
+      document.body.classList.remove('guide-open');
+      window.scrollTo({top:0,behavior:'instant'});
+    } else {
+      showGuide(guide);
+    }
+  });
+  openBtn.addEventListener('click',()=>{
+    if(menu.classList.contains('open')) closeMenu();
+    else openMenu();
+  });
+  closeBtn.addEventListener('click',closeMenu);
+  shade.addEventListener('click',closeMenu);
+
+  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{
+    const selector=a.getAttribute('href');
+    const target=selector && document.querySelector(selector);
+    if(!target){e.preventDefault();return;}
+    e.preventDefault();
+    if(target.id==='mapSection'){
+      tools.querySelectorAll(':scope > .card').forEach(card=>card.classList.remove('active-guide'));
+      tools.classList.remove('open');
+      document.body.classList.remove('guide-open');
+      window.scrollTo({top:0,behavior:'instant'});
+      if(typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),300);
+    } else {
+      showGuide(target);
+    }
+    closeMenu();
+  }));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+  window.addEventListener('load',()=>{
+    if(typeof map!=='undefined'&&map&&typeof map.invalidateSize==='function')setTimeout(()=>map.invalidateSize(true),350);
+  },{once:true});
+})();
+</script>
+
+
+
+<script id="gpsf-fixed-map-layout">
+(function(){
+ const header=document.getElementById('appHeader');if(!header)return;
+ const update=()=>document.documentElement.style.setProperty('--gpsf-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');
+ update();
+ if('ResizeObserver' in window){const ro=new ResizeObserver(update);ro.observe(header);}
+ window.addEventListener('resize',update,{passive:true});
+ window.addEventListener('orientationchange',()=>setTimeout(update,150),{passive:true});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(update).catch(()=>{});
+})();
+</script>
+</body>
+</html>
