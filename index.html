@@ -166,6 +166,13 @@ main{padding:8px;gap:9px}
 @media(min-width:700px){#map{height:min(70vh,720px)}}
 
 </style>
+
+<style>
+/* Guia de pontos de campo desativada a pedido do usuário.
+   Mantém a estrutura interna para preservar compatibilidade com dados/backup. */
+#pointsSection { display: none !important; }
+</style>
+
 </head>
 <body>
 <header id="appHeader">
@@ -183,7 +190,6 @@ main{padding:8px;gap:9px}
     <a href="#survivalModuleGuide"><span>🛟</span> Módulo de sobrevivência</a>
     <a href="#inventorySection"><span>🌳</span> Inventário florestal</a>
     <a href="#measureSection"><span>📐</span> Medição de talhões</a>
-    <a href="#pointsSection"><span>📌</span> Pontos de campo</a>
     <a href="#backupSection"><span>💾</span> Backup e restauração</a>
     <a href="#offlineSection"><span>📶</span> Uso offline</a>
   </nav>
