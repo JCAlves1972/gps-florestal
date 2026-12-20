@@ -191,7 +191,7 @@ main{padding:8px;gap:9px}
   <p class="menu-note">O mapa continua sendo a tela principal. Use dois dedos para girar o mapa; o controle de bússola retorna ao norte. Escolha uma ferramenta pelo menu.</p>
 </aside>
 <main>
-<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="streetBtn" class="active">Ruas / estradas</button><button id="satBtn">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
+<section class="card map-card" id="mapSection"><h2>Mapa-base e posição real</h2><div class="layerbar"><button id="mapLayerToggle" type="button">Satélite</button><button id="fullscreenBtn" type="button">⛶ Tela inteira</button></div>
 <div id="map"><button id="mapExitFullscreen" class="map-exit-fullscreen hidden" type="button">✕ Sair da tela inteira</button><button id="gpsFloatBtn" type="button" aria-label="Centralizar mapa na minha posição GPS" title="Centralizar na minha posição GPS">⌖</button></div><p id="mapStatus" class="small">Carregando mapa-base… A primeira visualização precisa de internet. As áreas já visitadas podem ficar disponíveis offline.</p></section>
 <div id="toolsPanel" class="tools-panel">
 <section class="card" id="farmsSection"><h2>Fazenda e mapa ativo</h2><label>Selecionar fazenda / mapa<select id="farmSelect"></select></label><div class="actions"><button id="newFarm">＋ Nova fazenda / mapa</button><button id="renameFarm" class="secondary">Renomear</button><button id="deleteFarm" class="danger">Excluir fazenda</button></div><p class="small">Cada fazenda mantém seu próprio inventário, PDF, pontos e medições neste aparelho.</p></section>
@@ -458,8 +458,19 @@ function initMap(){
    if(!document.fullscreenElement&&mapEl.classList.contains('map-fullscreen'))setFullscreenUI(false);
    setTimeout(()=>map.invalidateSize(true),150);
   });
-  $('streetBtn').onclick=()=>{if(map.hasLayer(satLayer))map.removeLayer(satLayer);if(!map.hasLayer(streetLayer))streetLayer.addTo(map);$('streetBtn').classList.add('active');$('satBtn').classList.remove('active');$('mapStatus').textContent='Carregando mapa de ruas…';setTimeout(()=>map.invalidateSize(),100);};
-  $('satBtn').onclick=()=>{if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);$('satBtn').classList.add('active');$('streetBtn').classList.remove('active');$('mapStatus').textContent='Carregando imagens de satélite…';setTimeout(()=>map.invalidateSize(),100);};
+  $('mapLayerToggle').onclick=()=>{
+    if(map.hasLayer(streetLayer)){
+      map.removeLayer(streetLayer);satLayer.addTo(map);
+      $('mapLayerToggle').textContent='Ruas / estradas';
+      $('mapStatus').textContent='Carregando imagens de satélite…';
+    }else{
+      if(map.hasLayer(satLayer))map.removeLayer(satLayer);
+      streetLayer.addTo(map);
+      $('mapLayerToggle').textContent='Satélite';
+      $('mapStatus').textContent='Carregando mapa de ruas…';
+    }
+    setTimeout(()=>map.invalidateSize(),100);
+  };
   map.on('click',e=>{
     if(pendingModulePick){pendingModulePick=false;activeFarm().survivalModule={lat:e.latlng.lat,lon:e.latlng.lng,accuracy:0,savedAt:new Date().toISOString(),source:'map'};saveFarms();renderModuleDestination();clearRoute();$('moduleStatus').textContent=`Módulo marcado no mapa • ${fmt(e.latlng.lat,6)}, ${fmt(e.latlng.lng,6)}.`;return;}
     if(measureMode)addVertex(e.latlng.lat,e.latlng.lng);
